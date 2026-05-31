@@ -1,0 +1,404 @@
+<%- include('../partials/head', { extra_css: '/css/landing.css?v=1' }) %>
+<body>
+
+<!-- ===== NAVBAR ===== -->
+<header class="public-header">
+  <div class="nav-container">
+    <a href="/" class="logo">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="logo-icon"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      LUMINA
+    </a>
+    <ul class="nav-links">
+      <li><a href="/">Início</a></li>
+      <li><a href="/catalogo">Veículos</a></li>
+      <li><a href="/sobre">Sobre</a></li>
+      <li><a href="/contato">Contato</a></li>
+      <li><a href="/login" class="nav-cta">Entrar</a></li>
+    </ul>
+    <button class="nav-hamburger" id="hamburgerBtn" aria-label="Abrir menu" aria-expanded="false">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" /></svg>
+    </button>
+  </div>
+  <nav class="nav-mobile" id="mobileMenu" aria-label="Menu de navegação">
+    <a href="/">Início</a>
+    <a href="/catalogo">Veículos</a>
+    <a href="/sobre">Sobre</a>
+    <a href="/contato">Contato</a>
+    <a href="/login" class="nav-cta">Entrar</a>
+  </nav>
+</header>
+
+<% if (typeof success_lead !== 'undefined' && success_lead) { %>
+<div class="alert-float" id="successAlert">
+  <div class="alert-icon">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  </div>
+  <div class="alert-content">
+    <strong>Você entrou na fila de espera!</strong>
+    <p>Assim que um veículo estiver disponível, entraremos em contato.</p>
+  </div>
+  <button onclick="document.getElementById('successAlert').style.display='none'" class="alert-close">
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</div>
+<% } %>
+
+<!-- ===== HERO ===== -->
+<section class="hero">
+  <div class="hero-grid">
+    <div class="hero-content">
+      <div class="hero-badge">100% Elétrico • Zero Emissão</div>
+      <h1>Dirija o Futuro com <span>Veículos Elétricos BYD</span></h1>
+      <p class="hero-subtitle">Locação completa para motoristas de app no Rio de Janeiro. Manutenção, seguro, carregador e suporte 24h inclusos. Economize até 70% com combustível.</p>
+      <div class="hero-ctas">
+        <a href="/catalogo" class="btn btn-primary btn-lg">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+          Ver Veículos Disponíveis
+        </a>
+        <a href="https://wa.me/5521990135212?text=Olá! Tenho interesse em alugar um veículo elétrico BYD." target="_blank" class="btn btn-whatsapp btn-lg">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          Falar no WhatsApp
+        </a>
+      </div>
+      <div class="hero-trust">
+        <div class="hero-trust-item">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Contrato digital seguro
+        </div>
+        <div class="hero-trust-item">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Carregador incluso
+        </div>
+        <div class="hero-trust-item">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Seguro completo
+        </div>
+        <div class="hero-trust-item">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          Manutenção inclusa
+        </div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-car">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M7 17h10"/></svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== STATS ===== -->
+<section class="lp-section">
+  <div class="lp-container">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg></div>
+        <div class="stat-number">50</div>
+        <div class="stat-label">Veículos Elétricos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <div class="stat-number">200</div>
+        <div class="stat-label">Motoristas Ativos</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+        <div class="stat-number">98%</div>
+        <div class="stat-label">Satisfação</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+        <div class="stat-number">24h</div>
+        <div class="stat-label">Suporte</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== VANTAGENS ===== -->
+<section class="lp-section">
+  <div class="lp-container">
+    <div class="lp-section-header">
+      <h2>Por que escolher a Lumina?</h2>
+      <p>Tudo incluído para você focar no que importa: dirigir e ganhar</p>
+    </div>
+    <div class="adv-grid">
+      <div class="adv-card">
+        <div class="adv-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <h3>Economia de até 70%</h3>
+        <p>Veículos elétricos gastam muito menos que combustível. Aumente seu lucro como motorista de app.</p>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div>
+        <h3>Manutenção Inclusa</h3>
+        <p>Esqueça oficinas e custos inesperados. Tudo coberto no seu plano de locação.</p>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+        <h3>Seguro Completo</h3>
+        <p>Proteção total contra roubo, furto e colisão. Dirija com tranquilidade.</p>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+        <h3>Carregador Incluso</h3>
+        <p>Receba um carregador residencial. Carregue seu veículo em casa durante a noite.</p>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <h3>Suporte 24h</h3>
+        <p>Central de atendimento disponível a qualquer hora. Estamos sempre com você.</p>
+      </div>
+      <div class="adv-card">
+        <div class="adv-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <h3>Sem Burocracia</h3>
+        <p>Processo 100% digital. Documentos, contrato e assinatura — tudo pelo celular.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== VEÍCULOS ===== -->
+<section class="lp-section" id="veiculos">
+  <div class="lp-container">
+    <div class="lp-section-header">
+      <h2>Nossa Frota BYD</h2>
+      <p>Veículos elétricos de alta performance para cada necessidade</p>
+    </div>
+    <div class="veh-grid">
+      <% if (typeof veiculos !== 'undefined' && veiculos.length > 0) { %>
+        <% veiculos.forEach(v => { %>
+        <div class="veh-card">
+          <div class="veh-image">
+            <% if (v.foto_principal_url) { %>
+              <img src="<%= v.foto_principal_url %>" alt="<%= v.modelo %>">
+            <% } else { %>
+              <span class="veh-image-placeholder"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M7 17h10"/></svg></span>
+            <% } %>
+          </div>
+          <div class="veh-body">
+            <h3><%= v.marca ? v.marca + ' ' : '' %><%= v.modelo %></h3>
+            <div class="veh-specs">
+              <% if (v.ano) { %><span class="veh-spec"><%= v.ano %></span><% } %>
+              <% if (v.cor) { %><span class="veh-spec"><%= v.cor %></span><% } %>
+              <% if (v.autonomia) { %><span class="veh-spec">Bateria: <%= v.autonomia %></span><% } %>
+              <% if (v.cambio === 'automatico') { %><span class="veh-spec">Automático</span><% } %>
+            </div>
+            <div class="veh-footer">
+              <% if (v.valor_semanal && v.valor_semanal > 0) { %>
+                <div class="veh-price">R$ <%= parseFloat(v.valor_semanal).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %><small>/sem</small></div>
+              <% } %>
+              <a href="/veiculo/<%= v.id %>" class="btn btn-primary btn-sm">Ver Detalhes</a>
+            </div>
+          </div>
+        </div>
+        <% }); %>
+      <% } else { %>
+        <div class="veh-card veh-card-coming">
+          <span class="veh-image-placeholder"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+          <h3 class="mt-20">Veículos em breve</h3>
+          <p class="mt-16">Estamos preparando nossa frota BYD. Entre na fila de espera para ser avisado!</p>
+          <a href="#fila-espera" class="btn btn-outline btn-sm mt-20">Entrar na Fila de Espera</a>
+        </div>
+      <% } %>
+    </div>
+    <% if (typeof veiculos !== 'undefined' && veiculos.length > 0) { %>
+    <div class="veh-cta">
+      <a href="/catalogo" class="btn btn-outline">Ver Todos os Veículos →</a>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<!-- ===== COMO FUNCIONA ===== -->
+<section class="lp-section" id="como-funciona">
+  <div class="lp-container">
+    <div class="lp-section-header">
+      <h2>Como Funciona</h2>
+      <p>Simples, rápido e sem burocracia — em 4 passos</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-number">1</div>
+        <h3>Escolha o Modelo</h3>
+        <p>Dolphin Mini, GS, Plus, Yuan Plus ou King GL. Todos com carregador incluso.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-number">2</div>
+        <h3>Envie seus Documentos</h3>
+        <p>CNH, comprovante de renda e residência. Tudo digital, sem filas.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-number">3</div>
+        <h3>Assine o Contrato</h3>
+        <p>Contrato digital com validade jurídica. Rápido e seguro.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-number">4</div>
+        <h3>Dirija</h3>
+        <p>Retire o veículo com carregador. Manutenção e seguro inclusos.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ECONOMIA COMPARATIVA ===== -->
+<section class="lp-section lp-section-dark">
+  <div class="lp-container">
+    <div class="lp-section-header">
+      <h2>Economia Real</h2>
+      <p>Veja quanto você economiza com um veículo elétrico BYD</p>
+    </div>
+    <div class="economy-row">
+      <div class="economy-card gas">
+        <div class="economy-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </div>
+        <div class="economy-label">Combustível (3.000 km/mês)</div>
+        <div class="economy-value gas">R$ 1.800<small>/mês</small></div>
+      </div>
+      <div class="economy-vs">VS</div>
+      <div class="economy-card elec">
+        <div class="economy-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        </div>
+        <div class="economy-label">Elétrico BYD (3.000 km/mês)</div>
+        <div class="economy-value elec">R$ 300<small>/mês</small></div>
+      </div>
+    </div>
+    <div class="economy-result">
+      Você economiza até <strong>R$ 1.500/mês</strong> só com combustível!
+    </div>
+  </div>
+</section>
+
+<!-- ===== DEPOIMENTOS ===== -->
+<section class="lp-section" id="depoimentos">
+  <div class="lp-container">
+    <div class="lp-section-header">
+      <h2>O que nossos clientes dizem</h2>
+      <p>Experiências reais de motoristas que escolheram a Lumina</p>
+    </div>
+    <div class="testi-grid">
+      <% if (typeof depoimentos !== 'undefined' && depoimentos.length > 0) { %>
+        <% depoimentos.forEach(d => { %>
+          <div class="testi-card">
+            <div class="testi-header">
+              <div class="testi-avatar"><%= d.nome.charAt(0) %></div>
+              <div>
+                <div class="testi-name"><%= d.nome %></div>
+                <div class="testi-loc"><%= d.cidade %>/<%= d.estado %></div>
+              </div>
+              <div class="testi-stars"><%= '★'.repeat(d.avaliacao) %><%= '☆'.repeat(5 - d.avaliacao) %></div>
+            </div>
+            <p class="testi-text">"<%= d.texto %>"</p>
+            <% if (d.veiculo_usado) { %>
+              <span class="veh-spec mt-20"><%= d.veiculo_usado %></span>
+            <% } %>
+          </div>
+        <% }) %>
+      <% } else { %>
+        <div class="testi-card testi-empty">
+          <div class="testi-empty-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <h3>Seja o primeiro a avaliar!</h3>
+          <p>Depoimentos de motoristas em breve.</p>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section class="lp-section" id="faq">
+  <div class="lp-container">
+    <div class="lp-section-header">
+      <h2>Perguntas Frequentes</h2>
+      <p>Tudo que você precisa saber antes de começar</p>
+    </div>
+    <div class="faq-grid">
+      <div class="faq-item">
+        <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+          <span>Qual o valor semanal da locação?</span>
+          <span class="faq-arrow">▾</span>
+        </button>
+        <div class="faq-answer"><p>Os valores variam conforme o modelo BYD escolhido. Entre em contato pelo WhatsApp para receber uma proposta personalizada com os valores atualizados.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+          <span>O que está incluído na locação?</span>
+          <span class="faq-arrow">▾</span>
+        </button>
+        <div class="faq-answer"><p>Manutenção preventiva, seguro completo contra roubo/furto/colisão, carregador residencial, suporte 24h e documentação do veículo — tudo incluso no valor semanal.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+          <span>Como funciona o carregamento?</span>
+          <span class="faq-arrow">▾</span>
+        </button>
+        <div class="faq-answer"><p>Você recebe um carregador residencial incluso. Basta carregar o veículo em casa durante a noite. Uma carga completa dá autonomia para um dia inteiro de trabalho.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+          <span>Qual o prazo mínimo de contrato?</span>
+          <span class="faq-arrow">▾</span>
+        </button>
+        <div class="faq-answer"><p>O prazo mínimo é de 30 dias, com renovação automática. Você pode devolver o veículo a qualquer momento após o período mínimo.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+          <span>Preciso ter CNH categoria específica?</span>
+          <span class="faq-arrow">▾</span>
+        </button>
+        <div class="faq-answer"><p>CNH categoria B (carro de passeio) é suficiente para todos os modelos BYD da nossa frota.</p></div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" onclick="this.parentElement.classList.toggle('open')">
+          <span>Como funciona a fila de espera?</span>
+          <span class="faq-arrow">▾</span>
+        </button>
+        <div class="faq-answer"><p>Quando não há veículos disponíveis, você entra na fila de espera sem custo. Assim que um veículo for liberado, entraremos em contato por WhatsApp na ordem de inscrição.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FILA DE ESPERA ===== -->
+<section class="lp-section" id="fila-espera">
+  <div class="lp-container">
+    <div class="lp-cta-box">
+      <div class="lp-cta-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg></div>
+      <h2>Nenhum veículo disponível agora?</h2>
+      <p>Entre na nossa fila de espera e seja o primeiro a saber quando novos veículos BYD estiverem disponíveis. Sem compromisso!</p>
+      <form action="/leads/criar" method="POST" class="lp-cta-form">
+        <input type="text" name="nome" placeholder="Seu nome completo" required>
+        <input type="hidden" name="origem" value="fila_espera">
+        <button type="submit" class="btn btn-primary">Entrar na Fila</button>
+      </form>
+      <div class="lp-cta-whatsapp">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        ou converse pelo <a href="https://wa.me/5521990135212" target="_blank">WhatsApp</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="lp-footer">
+  <div class="lp-container text-center">
+    <p class="lp-footer-copy">© 2026 Lumina Mobilidade. Todos os direitos reservados.</p>
+  </div>
+</footer>
+
+<script>
+(function() {
+  var hamburger = document.getElementById('hamburgerBtn');
+  var mobileMenu = document.getElementById('mobileMenu');
+  if (hamburger && mobileMenu) {
+    hamburger.addEventListener('click', function() {
+      var isOpen = mobileMenu.classList.toggle('open');
+      hamburger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+  }
+})();
+</script>
+</body>
+</html>

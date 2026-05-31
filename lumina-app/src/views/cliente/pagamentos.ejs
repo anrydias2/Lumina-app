@@ -1,0 +1,142 @@
+<%- include('../partials/head', { title: 'Pagamentos', extra_css: '/css/cliente-pages.css?v=2' }) %>
+<body>
+<%- include('../partials/cliente-sidebar') %>
+<div class="app-layout">
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburgerBtn">☰</button>
+        <h1>Pagamentos</h1>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <!-- Seletor de Locação -->
+      <% if (typeof locacoes !== 'undefined' && locacoes.length > 1) { %>
+      <%- include('../partials/locacao-seletor', { locacoes: typeof locacoes !== 'undefined' ? locacoes : [], locacaoIdSelecionado: typeof locacaoIdSelecionado !== 'undefined' ? locacaoIdSelecionado : null, basePath: '/cliente/pagamentos' }) %>
+      <% } %>
+
+      <!-- Resumo -->
+      <div class="cards-grid">
+        <div class="card">
+          <div class="card-label">Total Pendente</div>
+          <div class="card-value card-value--danger">R$ <%= totalPendente.toLocaleString('pt-BR',{minimumFractionDigits:2}) %></div>
+        </div>
+        <div class="card">
+          <div class="card-label">Total Pago</div>
+          <div class="card-value card-value--success">R$ <%= totalPago.toLocaleString('pt-BR',{minimumFractionDigits:2}) %></div>
+        </div>
+      </div>
+
+      <!-- Filtros -->
+      <div class="card">
+        <div class="filter-bar">
+          <span class="text-sm text-muted">Filtrar:</span>
+          <a href="/cliente/pagamentos?status=todos" class="btn btn-sm <%= filtro === 'todos' ? 'btn-primary' : 'btn-outline' %>">Todos</a>
+          <a href="/cliente/pagamentos?status=pendente" class="btn btn-sm <%= filtro === 'pendente' ? 'btn-primary' : 'btn-outline' %>">Pendentes</a>
+          <a href="/cliente/pagamentos?status=atrasado" class="btn btn-sm <%= filtro === 'atrasado' ? 'btn-primary' : 'btn-outline' %>">Atrasados</a>
+          <a href="/cliente/pagamentos?status=pago" class="btn btn-sm <%= filtro === 'pago' ? 'btn-primary' : 'btn-outline' %>">Pagos</a>
+        </div>
+      </div>
+
+      <!-- Tabela -->
+      <div class="card">
+        <div class="card-header"><h3>Histórico de Pagamentos</h3></div>
+        <div class="card-body p-0">
+          <% if (pagamentos.length === 0) { %>
+            <div class="empty-state">
+              <div class="empty-icon">💳</div>
+              <div class="empty-text">Nenhum pagamento encontrado.</div>
+            </div>
+          <% } else { %>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead><tr><th>Semana</th><th>Vencimento</th><th>Valor</th><th>Status</th><th class="text-right">Ação</th></tr></thead>
+                <tbody>
+                  <% pagamentos.forEach(p => {
+                    const isCauce = !p.semana_numero && p.semana_numero !== 0;
+                    const semanaLabel = isCauce ? '🔒 Caução' : (p.semana_numero === 0 ? '🔒 Caução' : 'Sem. ' + p.semana_numero);
+                  %>
+                    <tr>
+                      <td><strong><%= semanaLabel %></strong></td>
+                      <td><%= p.data_vencimento ? new Date(p.data_vencimento+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></td>
+                      <td>R$ <%= parseFloat(p.valor).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></td>
+                      <td>
+                        <% if (p.status === 'pago') { %>
+                          <span class="badge badge-success">✅ Pago</span>
+                        <% } else if (p.status === 'atrasado') { %>
+                          <span class="badge badge-danger">🔴 Atrasado</span>
+                        <% } else { %>
+                          <span class="badge badge-warning">⏳ Pendente</span>
+                        <% } %>
+                      </td>
+                      <td class="text-right">
+                        <% if (p.status !== 'pago') { %>
+                          <button type="button" class="btn btn-sm btn-outline" onclick="gerarPagamento(<%= p.id %>)" title="Gerar pagamento">💳 Pagar</button>
+                        <% } else { %>
+                          <span class="text-muted text-sm">Pago</span>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Info PIX -->
+      <div class="card pix-box">
+        <div class="card-body pix-inner">
+          <div class="pix-icon">🏦</div>
+          <div class="pix-info">
+            <h4>Pagamento via PIX</h4>
+            <p>Chave PIX (CPF): <strong>157.909.727-80</strong></p>
+            <small>Envie o comprovante pelo WhatsApp após o pagamento.</small>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+function gerarPagamento(pagamentoId) {
+  fetch('/cliente/pagamentos/' + pagamentoId + '/gerar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include'
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      mostrarModalPagamento(data);
+    } else {
+      alert('Erro ao gerar pagamento: ' + (data.error || 'Tente novamente'));
+    }
+  })
+  .catch(err => { alert('Erro de conexão. Tente novamente.'); console.error(err); });
+}
+
+function mostrarModalPagamento(data) {
+  const modal = document.createElement('div');
+  modal.id = 'modalPagamento';
+  modal.className = 'modal-overlay';
+  modal.innerHTML = '<div class="modal-box">' +
+    '<button onclick="document.getElementById(\'modalPagamento\').remove()" class="modal-close">✕</button>' +
+    '<h3 class="modal-title-sm">💳 Pagamento via PIX</h3>' +
+    '<p class="modal-valor">Valor: <strong>R$ ' + parseFloat(data.valor).toLocaleString('pt-BR',{minimumFractionDigits:2}) + '</strong></p>' +
+    (data.qrcode_base64 ? '<img src="data:image/png;base64,' + data.qrcode_base64 + '" alt="QR Code PIX" class="modal-qrcode"/>' : '') +
+    (data.pix_copia_e_cola ? '<div class="modal-copia-box"><label class="modal-label-sm">Copia e Cola PIX</label><input type="text" value="' + data.pix_copia_e_cola + '" readonly class="form-control textarea-mono" onclick="this.select();document.execCommand('copy');this.classList.add('input-copied')"/></div>' : '') +
+    (data.pix_manual ? '<div class="alert alert-info"><strong>📋 PIX Manual</strong><p class="modal-manual-text">' + data.mensagem + '</p><label class="modal-label-sm">Chave PIX</label><input type="text" value="' + data.chave_pix + '" readonly class="form-control textarea-mono" onclick="this.select();document.execCommand(\'copy\');this.style.borderColor=\'#22c55e\'"/></div>' : '') +
+    '<p class="modal-footer-text">Após o pagamento, envie o comprovante pelo WhatsApp.</p>' +
+    '</div>';
+  modal.addEventListener('click', function(e) { if (e.target === this) this.remove(); });
+  document.body.appendChild(modal);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<%- include('../partials/admin-layout', { title: 'Dashboard', extra_css: '/css/admin-dashboard.css?v=1' }) %>
+
+<% const totalAlertas = alertas.licenciamento.length + alertas.seguro.length + alertas.cnh.length + alertas.pagamentos.length; %>
+
+<!-- ===== ALERTAS ===== -->
+<% if (totalAlertas > 0) { %>
+<div class="dash-alerts">
+  <div class="dash-alert-card dash-alert-critical">
+    <div class="dash-alert-header">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>Alertas Críticos (<%= totalAlertas %>)</span>
+    </div>
+    <% if (alertas.licenciamento.length > 0) { %>
+      <div class="dash-alert-item">
+        <span class="dash-alert-label">Licenciamento vencendo:</span>
+        <% alertas.licenciamento.forEach(a => { %>
+          <a href="/admin/veiculos" class="badge badge-danger dash-alert-badge"><%= a.modelo %> (<%= a.placa %>) — <%= new Date(a.vencimento_licenciamento + 'T12:00:00').toLocaleDateString('pt-BR') %></a>
+        <% }) %>
+      </div>
+    <% } %>
+    <% if (alertas.seguro.length > 0) { %>
+      <div class="dash-alert-item">
+        <span class="dash-alert-label">Seguro pendente/vencido:</span>
+        <% alertas.seguro.forEach(a => { %>
+          <span class="badge badge-warning"><%= a.modelo %> (<%= a.placa %>)</span>
+        <% }) %>
+      </div>
+    <% } %>
+    <% if (alertas.cnh.length > 0) { %>
+      <div class="dash-alert-item">
+        <span class="dash-alert-label">CNH vencendo:</span>
+        <% alertas.cnh.forEach(a => { %>
+          <span class="badge badge-danger"><%= a.nome %> — <%= new Date(a.cnh_validade + 'T12:00:00').toLocaleDateString('pt-BR') %></span>
+        <% }) %>
+      </div>
+    <% } %>
+    <% if (alertas.contratosVencendo && alertas.contratosVencendo.length > 0) { %>
+      <div class="dash-alert-item">
+        <span class="dash-alert-label">Contratos vencendo (30d):</span>
+        <% alertas.contratosVencendo.forEach(a => { %>
+          <a href="/admin/contratos/<%= a.id %>" class="badge badge-warning dash-alert-badge"><%= a.cliente_nome %> — <%= a.modelo %> (<%= a.placa %>) — <%= a.dias_restantes %>d restantes</a>
+        <% }) %>
+      </div>
+    <% } %>
+    <% if (alertas.pagamentos.length > 0) { %>
+      <div class="dash-alert-item">
+        <span class="dash-alert-label">Pagamentos vencendo:</span>
+        <% alertas.pagamentos.forEach(a => { %>
+          <span class="badge badge-warning"><%= a.cliente_nome %> — R$ <%= parseFloat(a.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2 }) %> (<%= new Date(a.data_vencimento + 'T12:00:00').toLocaleDateString('pt-BR') %>)</span>
+        <% }) %>
+        <a href="/admin/financeiro/cobrancas?status=pendente" class="btn btn-sm btn-outline dash-alert-seeall">Ver todos →</a>
+      </div>
+    <% } %>
+  </div>
+</div>
+<% } else { %>
+<div class="dash-alerts">
+  <div class="dash-alert-card dash-alert-ok">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <strong>Tudo em dia! Nenhum alerta crítico.</strong>
+  </div>
+</div>
+<% } %>
+
+<!-- ===== STATS GRID ===== -->
+<div class="dash-stats">
+  <a href="/admin/veiculos" class="dash-stat">
+    <div class="dash-stat-icon dash-stat-icon--primary">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" /></svg>
+    </div>
+    <div class="dash-stat-info">
+      <h3><%= stats.totalVeiculos %></h3>
+      <p>Veículos na Frota</p>
+    </div>
+  </a>
+
+  <a href="/admin/clientes" class="dash-stat">
+    <div class="dash-stat-icon dash-stat-icon--info">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" /></svg>
+    </div>
+    <div class="dash-stat-info">
+      <h3><%= stats.totalClientes %></h3>
+      <p>Clientes Ativos</p>
+    </div>
+  </a>
+
+  <a href="/admin/contratos" class="dash-stat">
+    <div class="dash-stat-icon dash-stat-icon--success">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+    </div>
+    <div class="dash-stat-info">
+      <h3><%= stats.locacoesAtivas %></h3>
+      <p>Locações Ativas</p>
+    </div>
+  </a>
+
+  <a href="/admin/financeiro" class="dash-stat">
+    <div class="dash-stat-icon dash-stat-icon--danger">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+    </div>
+    <div class="dash-stat-info">
+      <h3>R$ <%= stats.pagamentosPendentes.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></h3>
+      <p>Pagamentos Pendentes</p>
+      <% if (stats.emAtraso > 0) { %>
+        <span class="dash-stat-overdue">R$ <%= stats.emAtraso.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %> em atraso</span>
+      <% } %>
+    </div>
+  </a>
+
+  <a href="/admin/multas" class="dash-stat">
+    <div class="dash-stat-icon dash-stat-icon--warning">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
+    </div>
+    <div class="dash-stat-info">
+      <h3><%= stats.totalMultas || 0 %></h3>
+      <p>Multas Pendentes</p>
+    </div>
+  </a>
+</div>
+
+<!-- ===== FROTA + FINANCEIRO ===== -->
+<div class="dash-two-col">
+  <!-- Frota -->
+  <div class="dash-panel">
+    <div class="dash-panel-header">
+      <h3>Status da Frota</h3>
+    </div>
+    <div class="dash-panel-body">
+      <div class="dash-fleet-row">
+        <span class="dash-fleet-label">Disponíveis</span>
+        <strong class="dash-fleet-value dash-fleet-value--success"><%= stats.frotaDisponivel %></strong>
+      </div>
+      <div class="dash-fleet-row">
+        <span class="dash-fleet-label">Locados</span>
+        <strong class="dash-fleet-value dash-fleet-value--info"><%= stats.frotaLocado %></strong>
+      </div>
+      <div class="dash-fleet-row">
+        <span class="dash-fleet-label">Manutenção</span>
+        <strong class="dash-fleet-value dash-fleet-value--warning"><%= stats.frotaManutencao %></strong>
+      </div>
+      <div class="dash-fleet-row">
+        <span class="dash-fleet-label">Bloqueados</span>
+        <strong class="dash-fleet-value dash-fleet-value--danger"><%= stats.frotaBloqueado %></strong>
+      </div>
+      <div class="dash-fleet-row">
+        <span class="dash-fleet-label">Sinistrados</span>
+        <strong class="dash-fleet-value dash-fleet-value--muted"><%= stats.frotaSinistrado %></strong>
+      </div>
+      <div class="dash-fleet-row">
+        <span class="dash-fleet-label">Reserva</span>
+        <strong class="dash-fleet-value dash-fleet-value--muted"><%= stats.frotaReserva %></strong>
+      </div>
+      <div class="dash-occupancy">
+        <div class="dash-occupancy-row">
+          <span class="dash-occupancy-label">Taxa de Ocupação</span>
+          <strong class="dash-occupancy-value"><%= stats.taxaOcupacao %>%</strong>
+        </div>
+        <div class="dash-occupancy-bar">
+          <div class="dash-occupancy-fill" style="width:<%= stats.taxaOcupacao %>%"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Financeiro -->
+  <div class="dash-panel">
+    <div class="dash-panel-header">
+      <h3>Financeiro do Mês</h3>
+    </div>
+    <div class="dash-panel-body">
+      <div class="dash-fin-row">
+        <span class="dash-fin-label">Recebido</span>
+        <strong class="dash-fleet-value dash-fleet-value--success">R$ <%= stats.receitaMes.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></strong>
+      </div>
+      <div class="dash-fin-row">
+        <span class="dash-fin-label">Previsão</span>
+        <strong class="dash-fleet-value dash-fleet-value--warning">R$ <%= stats.previsaoMes.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></strong>
+      </div>
+      <% if (stats.emAtraso > 0) { %>
+      <div class="dash-fin-row">
+        <span class="dash-fin-label">Em Atraso</span>
+        <strong class="dash-fleet-value dash-fleet-value--danger">R$ <%= stats.emAtraso.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></strong>
+      </div>
+      <% } %>
+      <div class="dash-fin-total">
+        <div class="dash-fin-total-row">
+          <span class="dash-fin-total-label">Total do Mês</span>
+          <strong class="dash-fin-total-value">R$ <%= (stats.receitaMes + stats.previsaoMes).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ATIVIDADES ===== -->
+<div class="dash-three-col">
+  <!-- Contratos -->
+  <div class="dash-panel">
+    <div class="dash-panel-header">
+      <h3>Últimos Contratos</h3>
+    </div>
+    <div class="dash-activity-list">
+      <% if (atividades.contratos.length === 0) { %>
+        <p class="dash-activity-empty">Nenhum contrato ainda.</p>
+      <% } %>
+      <% atividades.contratos.forEach(c => { %>
+        <a href="/admin/contratos/<%= c.id %>" class="dash-activity-item">
+          <div>
+            <div class="dash-activity-name"><%= c.cliente_nome %></div>
+            <div class="dash-activity-detail"><%= c.modelo %> — <%= c.placa %></div>
+          </div>
+          <span class="dash-activity-date"><%= new Date(c.created_at).toLocaleDateString('pt-BR') %></span>
+        </a>
+      <% }) %>
+    </div>
+  </div>
+
+  <!-- Pagamentos -->
+  <div class="dash-panel">
+    <div class="dash-panel-header">
+      <h3>Últimos Pagamentos</h3>
+    </div>
+    <div class="dash-activity-list">
+      <% if (atividades.pagamentos.length === 0) { %>
+        <p class="dash-activity-empty">Nenhum pagamento ainda.</p>
+      <% } %>
+      <% atividades.pagamentos.forEach(p => { %>
+        <div class="dash-activity-item">
+          <div>
+            <div class="dash-activity-name"><%= p.cliente_nome %></div>
+            <div class="dash-activity-price">R$ <%= parseFloat(p.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></div>
+            <% if (p.status === 'pago') { %>
+              <span class="badge badge-success dash-activity-badge">Pago</span>
+            <% } else if (p.status === 'atrasado') { %>
+              <span class="badge badge-danger dash-activity-badge">Atrasado</span>
+            <% } else { %>
+              <span class="badge badge-warning dash-activity-badge">Pendente</span>
+            <% } %>
+          </div>
+          <span class="dash-activity-date"><%= new Date(p.updated_at).toLocaleDateString('pt-BR') %></span>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <!-- Multas -->
+  <div class="dash-panel">
+    <div class="dash-panel-header">
+      <h3>Últimas Multas</h3>
+    </div>
+    <div class="dash-activity-list">
+      <% if (atividades.multas.length === 0) { %>
+        <p class="dash-activity-empty">Nenhuma multa ainda.</p>
+      <% } %>
+      <% atividades.multas.forEach(m => { %>
+        <div class="dash-activity-item">
+          <div>
+            <div class="dash-activity-name"><%= m.cliente_nome %></div>
+            <div class="dash-activity-detail"><%= m.tipo %></div>
+          </div>
+          <strong class="dash-activity-multa-price">R$ <%= parseFloat(m.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></strong>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LEADS NOVOS ===== -->
+<% if (leadsNovos && leadsNovos.length > 0) { %>
+<div class="dash-panel dash-leads">
+  <div class="dash-panel-header">
+    <h3>Leads Novos (<%= leadCount %>)</h3>
+    <a href="/admin/leads?status=novo" class="btn btn-sm btn-primary">Ver todos →</a>
+  </div>
+  <div class="dash-leads-list">
+    <% leadsNovos.forEach(lc => { %>
+      <a href="/admin/leads/<%= lc.id %>" class="dash-lead-item">
+        <div>
+          <div class="dash-lead-name"><%= lc.nome %></div>
+          <div class="dash-lead-vehicle"><%= lc.veiculo_modelo || 'Veículo não informado' %></div>
+        </div>
+        <span class="badge badge-warning"><%= new Date(lc.created_at).toLocaleDateString('pt-BR') %></span>
+      </a>
+    <% }) %>
+  </div>
+</div>
+<% } %>
+
+<!-- ===== ACESSO RÁPIDO ===== -->
+<div class="dash-panel dash-quick">
+  <div class="dash-panel-header">
+    <h3>Acesso Rápido</h3>
+  </div>
+  <div class="dash-quick-grid">
+    <a href="/admin/veiculos" class="btn btn-outline dash-quick-link">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>
+      Frota
+    </a>
+    <a href="/admin/clientes" class="btn btn-outline dash-quick-link">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Clientes
+    </a>
+    <a href="/admin/contratos" class="btn btn-outline dash-quick-link">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Contratos
+    </a>
+    <a href="/admin/financeiro" class="btn btn-outline dash-quick-link">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      Financeiro
+    </a>
+    <a href="/admin/multas" class="btn btn-outline dash-quick-link">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      Multas
+    </a>
+    <a href="/admin/equipe" class="btn btn-outline dash-quick-link">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Equipe
+    </a>
+    <a href="/admin/manutencao" class="btn btn-outline dash-quick-link">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      Manutenção
+    </a>
+    <a href="/admin/relatorios" class="btn btn-outline dash-quick-link">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Relatórios
+    </a>
+    <a href="/admin/suporte" class="btn btn-outline dash-quick-link">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Suporte
+    </a>
+    <a href="/admin/eventos" class="btn btn-outline dash-quick-link">
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      Eventos
+    </a>
+  </div>
+</div>
+
+<%- include('../partials/admin-layout-close') %>

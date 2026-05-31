@@ -1,0 +1,92 @@
+<%- include('../partials/admin-layout', {
+  title: 'Manutenção Preventiva',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <h2>Manutenção Preventiva</h2>
+  <div class="btn-group">
+    <a href="/admin/manutencao/historico" class="btn btn-outline btn-sm">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Histórico
+    </a>
+    <a href="/admin/manutencao/nova" class="btn btn-primary btn-sm">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Novo Plano
+    </a>
+  </div>
+</div>
+
+<div class="table-container">
+  <div class="filter-bar">
+    <span class="filter-label">Status:</span>
+    <select onchange="location='/admin/manutencao?status='+this.value+'&veiculo_id=<%= filtros.veiculo_id %>'" class="filter-select">
+      <option value="">Todos</option>
+      <option value="ativo" <%= filtros.status === 'ativo' ? 'selected' : '' %>>Ativo</option>
+      <option value="concluido" <%= filtros.status === 'concluido' ? 'selected' : '' %>>Concluído</option>
+    </select>
+    <span class="filter-label ml-2">Veículo:</span>
+    <select onchange="location='/admin/manutencao?status=<%= filtros.status %>&veiculo_id='+this.value" class="filter-select select-w-180">
+      <option value="">Todos</option>
+      <% veiculos.forEach(v => { %><option value="<%= v.id %>" <%= filtros.veiculo_id == v.id ? 'selected' : '' %>><%= v.modelo %> (<%= v.placa %>)</option><% }) %>
+    </select>
+    <a href="/admin/manutencao" class="btn btn-outline btn-sm ml-auto">Limpar</a>
+  </div>
+
+  <% if (planos.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-text">Nenhum plano de manutenção</div>
+      <p class="empty-sub"><a href="/admin/manutencao/nova">Criar o primeiro plano</a></p>
+    </div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Veículo</th>
+            <th>Tipo</th>
+            <th>Descrição</th>
+            <th>Intervalo</th>
+            <th>KM Atual</th>
+            <th>Próxima</th>
+            <th>Status</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% planos.forEach(p => { %>
+            <% const kmRestante = p.km_proxima - p.km_rodado; %>
+            <% const urgente = kmRestante <= 1000; %>
+          <tr class="<%= urgente && p.status === 'ativo' ? 'row-alert' : '' %>">
+            <td><strong><%= p.veiculo_modelo %></strong><br><small class="text-muted"><%= p.veiculo_placa %></small></td>
+            <td>
+              <% const tipoMap = {troca_oleo:'Troca de Óleo',troca_pneus:'Troca de Pneus',revisao_geral:'Revisão Geral',filtros:'Filtros',freios:'Freios',correia:'Correia',velas:'Velas',outro:'Outro'} %>
+              <span class="badge badge-info"><%= tipoMap[p.tipo] || p.tipo %></span>
+            </td>
+            <td><%= p.descricao || '—' %></td>
+            <td>A cada <%= p.intervalo_km.toLocaleString('pt-BR') %> km</td>
+            <td><%= p.km_rodado ? p.km_rodado.toLocaleString('pt-BR') : 0 %> km</td>
+            <td>
+              <strong class="<%= urgente && p.status === 'ativo' ? 'text-danger' : '' %>"><%= p.km_proxima.toLocaleString('pt-BR') %> km</strong>
+              <% if (urgente && p.status === 'ativo') { %><br><small class="text-danger">Faltam <%= kmRestante.toLocaleString('pt-BR') %> km</small>
+              <% } else if (p.status === 'ativo') { %><br><small class="text-muted">Faltam <%= kmRestante.toLocaleString('pt-BR') %> km</small><% } %>
+            </td>
+            <td><% if (p.status === 'ativo') { %><span class="badge badge-warning">Ativo</span><% } else if (p.status === 'concluido') { %><span class="badge badge-success">Concluído</span><% } else { %><span class="badge badge-secondary">Cancelado</span><% } %></td>
+            <td class="text-right">
+              <% if (p.status === 'ativo') { %>
+                <form method="POST" action="/admin/manutencao/<%= p.id %>/concluir" class="d-inline" onsubmit="return confirm('Marcar esta manutenção como concluída?')">
+                  <button type="submit" class="btn btn-sm btn-success" title="Marcar como concluída">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  </button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/admin-layout-close') %>

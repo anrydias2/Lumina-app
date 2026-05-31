@@ -1,0 +1,98 @@
+<%- include('../partials/admin-layout', {
+  title: 'Gestão de Equipe',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <h2>Gestão de Equipe</h2>
+  <button type="button" onclick="document.getElementById('userModal').classList.add('active')" class="btn btn-primary btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Novo Usuário
+  </button>
+</div>
+
+<% if (error) { %>
+  <div class="alert-error"><%= error %></div>
+<% } %>
+
+<div class="table-container">
+  <% if (equipe.length === 0) { %>
+    <div class="empty-state"><div class="empty-text">Nenhum usuário cadastrado</div></div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Email</th>
+            <th>Cargo</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% equipe.forEach(u => { %>
+          <tr>
+            <td><strong><%= u.nome %></strong></td>
+            <td><%= u.email %></td>
+            <td>
+              <% if (u.role_name === 'admin') { %><span class="badge badge-danger">Admin</span>
+              <% } else if (u.role_name) { %><span class="badge badge-info"><%= u.role_name %></span>
+              <% } else { %><span class="badge badge-secondary">Sem cargo</span><% } %>
+            </td>
+            <td class="text-right">
+              <% if (u.role_name !== 'admin') { %>
+                <form method="POST" action="/admin/equipe/<%= u.id %>/excluir" class="d-inline" onsubmit="return confirm('Tem certeza que deseja excluir este usuário?')">
+                  <button type="submit" class="btn btn-sm btn-danger-ghost" title="Excluir">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<!-- Modal Novo Usuário -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal-box modal-box-sm">
+    <div class="modal-header">
+      <h3>Novo Usuário</h3>
+      <button type="button" class="modal-close" onclick="document.getElementById('userModal').classList.remove('active')">&times;</button>
+    </div>
+    <form method="POST" action="/admin/equipe/nova">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nome Completo <span class="required">*</span></label>
+          <input type="text" name="nome" required>
+        </div>
+        <div class="form-group">
+          <label>Email <span class="required">*</span></label>
+          <input type="email" name="email" required>
+        </div>
+        <div class="form-group">
+          <label>Senha Temporária <span class="required">*</span></label>
+          <input type="password" name="senha" required minlength="6">
+        </div>
+        <div class="form-group">
+          <label>Cargo <span class="required">*</span></label>
+          <select name="role_id" required>
+            <option value="">— Selecione —</option>
+            <% roles.forEach(r => { %><option value="<%= r.id %>"><%= r.name %> — <%= r.description %></option><% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Salvar Usuário</button>
+        <button type="button" onclick="document.getElementById('userModal').classList.remove('active')" class="btn btn-outline">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>document.addEventListener('keydown',function(e){if(e.key==='Escape'){document.getElementById('userModal').classList.remove('active')}});</script>
+
+<%- include('../partials/admin-layout-close') %>

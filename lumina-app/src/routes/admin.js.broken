@@ -1,0 +1,1371 @@
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+const bcrypt = require('bcryptjs');
+const { pool } = require('../models/db');
+const { criarNotificacao } = require('../services/notificacoes');
+const upload = require('../middleware/upload');
+const { requirePermission, logAction } = require('../middleware/permissions');
+const router = express.Router();
+
+// Middleware: apenas admin
+function requireAdmin(req, res, next) {
+  if (!req.session.user || req.session.user.role !== 'admin') {
+    return res.redirect('/login');
+  }
+  next();
+}
+
+// ===================== DASHBOARD =====================
+router.get('/dashboard', requireAdmin, async (req, res) => {
+  try {
+    // Contadores básicos
+    const veiculos = await pool.query(`SELECT COUNT(*) FROM veiculos WHERE ativo = true`);
+    const clientes = await pool.query("SELECT COUNT(*) FROM users WHERE role = 'cliente' AND ativo = true");
+    const locacoes = await pool.query("SELECT COUNT(*) FROM locacoes WHERE status = 'ativa'");
+    const pagamentos = await pool.query("SELECT COALESCE(SUM(valor - valor_pago), 0) as total FROM pagamentos WHERE status IN ('pendente', 'atrasado')");
+    const multas = await pool.query("SELECT COUNT(*) FROM multas WHERE status = 'pendente'");
+
+    // Indicadores de frota
+    const frotaDisponivel = await pool.query("SELECT COUNT(*) FROM veiculos WHERE estado = 'disponivel' AND ativo = true");
+    const frotaLocado = await pool.query("SELECT COUNT(*) FROM veiculos WHERE estado = 'locado' AND ativo = true");
+    const frotaManutencao = await pool.query("SELECT COUNT(*) FROM veiculos WHERE estado = 'manutencao' AND ativo = true");
+    const totalFrota = parseInt(veiculos.rows[0].count) || 0;
+    const taxaOcupacao = totalFrota > 0 ? Math.round((parseInt(frotaLocado.rows[0].count) / totalFrota) * 100) : 0;
+
+    // Resumo financeiro do mês
+    const receitaMes = await pool.query(`       SELECT COALESCE(SUM(valor_pago), 0) as total FROM pagamentos       WHERE status = 'pago' AND data_vencimento >= DATE_TRUNC('month', CURRENT_DATE) AND data_vencimento < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month'     `);
+    const previsaoMes = await pool.query(`SELECT COALESCE(SUM(valor - valor_pago), 0) as total FROM pagamentos WHERE status IN ('pendente', 'atrasado') AND data_vencimento >= DATE_TRUNC('month', CURRENT_DATE) AND data_vencimento < DATE_TRUNC('month', CURRENT_DATE) + INTERVAL '1 month'`);
+
+    // Alertas de vencimento (próximos 7 dias)
+    const licenciamentoVencendo = await pool.query(`SELECT v.modelo, v.placa, v.vencimento_licenciamento FROM veiculos v WHERE v.ativo = true AND v.vencimento_licenciamento IS NOT NULL AND v.vencimento_licenciamento >= CURRENT_DATE AND v.vencimento_licenciamento <= CURRENT_DATE + INTERVAL '7 days' ORDER BY v.vencimento_licenciamento ASC`);
+    const seguroVencendo = await pool.query(`SELECT v.modelo, v.placa, v.vencimento_licenciamento, v.status_seguro FROM veiculos v WHERE v.ativo = true AND v.status_seguro IN ('pendente', 'vencido')`)
+      ORDER BY v.modelo
+    ');
+    const cnhVencendo = await pool.query(`SELECT u.nome, u.cpf, u.cnh_validade FROM users u WHERE u.role = 'cliente' AND u.ativo = true AND u.cnh_validade IS NOT NULL AND u.cnh_validade >= CURRENT_DATE AND u.cnh_validade <= CURRENT_DATE + INTERVAL '7 days' ORDER BY u.cnh_validade ASC`);
+    const pagamentosVencendo = await pool.query(`SELECT p.valor, p.data_vencimento, u.nome as cliente_nome FROM pagamentos p JOIN locacoes l ON p.locacao_id = l.id JOIN users u ON l.cliente_id = u.id WHERE p.status = 'pendente' AND p.data_vencimento >= CURRENT_DATE AND p.data_vencimento <= CURRENT_DATE + INTERVAL '7 days' ORDER BY p.data_vencimento ASC`);
+
+    // Últimas atividades
+    const ultimosContratos = await pool.query(`       SELECT l.id, l.created_at, u.nome as cliente_nome, v.modelo, v.placa       FROM locacoes l       JOIN users u ON l.cliente_id = u.id       JOIN veiculos v ON l.veiculo_id = v.id       ORDER BY l.created_at DESC LIMIT 5     `);
+    const ultimosPagamentos = await pool.query(`       SELECT p.id, p.valor, p.updated_at, u.nome as cliente_nome       FROM pagamentos p       JOIN locacoes l ON p.locacao_id = l.id       JOIN users u ON l.cliente_id = u.id       WHERE p.status = 'pago'       ORDER BY p.updated_at DESC LIMIT 5     `);
+    const ultimasMultas = await pool.query(`       SELECT m.id, m.valor, m.tipo, m.created_at, u.nome as cliente_nome       FROM multas m       JOIN locacoes l ON m.locacao_id = l.id       JOIN users u ON l.cliente_id = u.id       ORDER BY m.created_at DESC LIMIT 5     `);
+
+    res.render('admin/dashboard', {
+      stats: {
+        totalVeiculos: totalFrota,
+        totalClientes: parseInt(clientes.rows[0].count),
+        locacoesAtivas: parseInt(locacoes.rows[0].count),
+        pagamentosPendentes: parseFloat(pagamentos.rows[0].total) || 0,
+        totalMultas: parseInt(multas.rows[0].count) || 0,
+        frotaDisponivel: parseInt(frotaDisponivel.rows[0].count),
+        frotaLocado: parseInt(frotaLocado.rows[0].count),
+        frotaManutencao: parseInt(frotaManutencao.rows[0].count),
+        taxaOcupacao,
+        receitaMes: parseFloat(receitaMes.rows[0].total) || 0,
+        previsaoMes: parseFloat(previsaoMes.rows[0].total) || 0
+      },
+      alertas: {
+        licenciamento: licenciamentoVencendo.rows,
+        seguro: seguroVencendo.rows,
+        cnh: cnhVencendo.rows,
+        pagamentos: pagamentosVencendo.rows
+      },
+      atividades: {
+        contratos: ultimosContratos.rows,
+        pagamentos: ultimosPagamentos.rows,
+        multas: ultimasMultas.rows
+      }
+    });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar dashboard' });
+  }
+});
+
+// ===================== VEÍCULOS (FROTA) =====================
+router.get('/veiculos', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`       SELECT v.*, u.nome as motorista_nome       FROM veiculos v       LEFT JOIN users u ON v.motorista_atual_id = u.id       WHERE v.ativo = true       ORDER BY v.modelo     `);
+    res.render('admin/veiculos', { veiculos: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao listar veículos' });
+  }
+});
+
+router.get('/veiculos/novo', requireAdmin, async (req, res) => {
+  try {
+    const clientes = await pool.query("SELECT id, nome FROM users WHERE role = 'cliente' AND ativo = true ORDER BY nome");
+    res.render('admin/veiculo-form', { veiculo: null, clientes: clientes.rows, error: null });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar formulário' });
+  }
+});
+
+router.post('/veiculos/novo', requireAdmin, async (req, res) => {
+  try {
+    const {
+      marca, modelo, ano, placa, cor, chassi, estado, renavam, seguradora, valor_seguro,
+      status_seguro, km_rodado, km_ultima_troca_oleo, km_ultima_troca_pneus,
+      licenciamento, vencimento_licenciamento, motorista_atual_id,
+      valor_fipe, ultima_revisao, observacoes_internas
+    } = req.body;
+
+    await pool.query(`       INSERT INTO veiculos (marca, modelo, ano, placa, cor, chassi, estado, renavam, seguradora,         valor_seguro, status_seguro, km_rodado, km_ultima_troca_oleo, km_ultima_troca_pneus,         licenciamento, vencimento_licenciamento, motorista_atual_id,         valor_fipe, ultima_revisao, observacoes_internas)       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20)     ', [       marca, modelo, ano, placa, cor, chassi, estado, renavam, seguradora,       valor_seguro || 0, status_seguro, km_rodado || 0,       km_ultima_troca_oleo || 0, km_ultima_troca_pneus || 0,       licenciamento, vencimento_licenciamento || null,       motorista_atual_id || null,       valor_fipe || null, ultima_revisao || null,       observacoes_internas || null     ]);      res.redirect('/admin/veiculos`);
+  } catch (err) {
+    console.error(err);
+    try {
+      const clientes = await pool.query("SELECT id, nome FROM users WHERE role = 'cliente' AND ativo = true ORDER BY nome");
+      res.render('admin/veiculo-form', {
+        veiculo: req.body,
+        clientes: clientes.rows,
+        error: 'Erro ao cadastrar veículo. Verifique se a placa já existe.'
+      });
+    } catch (e) {
+      res.render('error', { message: 'Erro ao cadastrar veículo' });
+    }
+  }
+});
+
+router.get('/veiculos/:id/editar', requireAdmin, async (req, res) => {
+  try {
+    const veiculo = await pool.query(`SELECT * FROM veiculos WHERE id = $1', [req.params.id]);
+    if (veiculo.rows.length === 0) return res.render('error', { message: 'Veículo não encontrado' });
+    const clientes = await pool.query("SELECT id, nome FROM users WHERE role = 'cliente' AND ativo = true ORDER BY nome");
+    res.render('admin/veiculo-form', { veiculo: veiculo.rows[0], clientes: clientes.rows, error: null });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar veículo' });
+  }
+});
+
+router.post('/veiculos/:id/editar', requireAdmin, async (req, res) => {
+  try {
+    const {
+      marca, modelo, ano, placa, cor, chassi, estado, renavam, seguradora, valor_seguro,
+      status_seguro, km_rodado, km_ultima_troca_oleo, km_ultima_troca_pneus,
+      licenciamento, vencimento_licenciamento, motorista_atual_id,
+      valor_fipe, ultima_revisao, observacoes_internas
+    } = req.body;
+
+    await pool.query('       UPDATE veiculos SET marca=$1, modelo=$2, ano=$3, placa=$4, cor=$5, chassi=$6,         estado=$7, renavam=$8, seguradora=$9, valor_seguro=$10, status_seguro=$11,         km_rodado=$12, km_ultima_troca_oleo=$13, km_ultima_troca_pneus=$14,         licenciamento=$15, vencimento_licenciamento=$16, motorista_atual_id=$17,         valor_fipe=$18, ultima_revisao=$19, observacoes_internas=$20,         updated_at=CURRENT_TIMESTAMP       WHERE id=$21     ', [       marca, modelo, ano, placa, cor, chassi, estado, renavam, seguradora,       valor_seguro || 0, status_seguro, km_rodado || 0,       km_ultima_troca_oleo || 0, km_ultima_troca_pneus || 0,       licenciamento, vencimento_licenciamento || null,       motorista_atual_id || null,       valor_fipe || null, ultima_revisao || null,       observacoes_internas || null, req.params.id     ]);      res.redirect('/admin/veiculos`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/veiculos');
+  }
+});
+
+router.post('/veiculos/:id/bloquear', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`UPDATE veiculos SET estado = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', ['bloqueado', req.params.id]);
+    res.redirect('/admin/veiculos`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/veiculos');
+  }
+});
+
+router.post('/veiculos/:id/liberar', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`UPDATE veiculos SET estado = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', ['disponivel', req.params.id]);
+    res.redirect('/admin/veiculos`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/veiculos');
+  }
+});
+
+router.post('/veiculos/:id/excluir', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`UPDATE veiculos SET ativo = false, updated_at = CURRENT_TIMESTAMP WHERE id = $1', [req.params.id]);
+    res.redirect('/admin/veiculos`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/veiculos');
+  }
+});
+
+// ===================== CLIENTES (USUÁRIOS) =====================
+router.get('/clientes', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`       SELECT u.*, v.modelo as veiculo_modelo, v.placa as veiculo_placa       FROM users u       LEFT JOIN veiculos v ON v.motorista_atual_id = u.id AND v.ativo = true       WHERE u.role = 'cliente' AND u.ativo = true       ORDER BY u.nome     `);
+    res.render('admin/clientes', { clientes: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao listar clientes' });
+  }
+});
+
+router.get('/clientes/novo', requireAdmin, (req, res) => {
+  res.render('admin/cliente-form', { cliente: null, error: null });
+});
+
+router.post('/clientes/novo', requireAdmin, async (req, res) => {
+  try {
+    const { nome, email, password, telefone, whatsapp, cpf, rg, cnh, cnh_categoria, cnh_validade, endereco, numero, bairro, cidade, estado, observacoes } = req.body;
+    const passwordHash = await bcrypt.hash(password || '123456', 10);
+
+    await pool.query(`       INSERT INTO users (nome, email, password_hash, role, telefone, whatsapp, cpf, rg, cnh, cnh_categoria, cnh_validade, endereco, numero, bairro, cidade, estado, observacoes)       VALUES ($1,$2,$3,'cliente',$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)     ', [nome, email, passwordHash, telefone, whatsapp, cpf, rg, cnh, cnh_categoria || null, cnh_validade || null, endereco, numero, bairro, cidade, estado, observacoes || null]);      res.redirect('/admin/clientes`);
+  } catch (err) {
+    console.error(err);
+    res.render('admin/cliente-form', {
+      cliente: req.body,
+      error: 'Erro ao cadastrar cliente. Verifique se o CPF ou email já existem.'
+    });
+  }
+});
+
+router.get('/clientes/:id/editar', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query("SELECT * FROM users WHERE id = $1 AND role = 'cliente'", [req.params.id]);
+    if (result.rows.length === 0) return res.render('error', { message: 'Cliente não encontrado' });
+    res.render('admin/cliente-form', { cliente: result.rows[0], error: null });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar cliente' });
+  }
+});
+
+router.post('/clientes/:id/editar', requireAdmin, async (req, res) => {
+  try {
+    const { nome, email, telefone, whatsapp, cpf, rg, cnh, cnh_categoria, cnh_validade, endereco, numero, bairro, cidade, estado, observacoes, password } = req.body;
+
+    if (password) {
+      const passwordHash = await bcrypt.hash(password, 10);
+      await pool.query(`         UPDATE users SET nome=$1, email=$2, password_hash=$3, telefone=$4, whatsapp=$5,           cpf=$6, rg=$7, cnh=$8, cnh_categoria=$9, cnh_validade=$10,           endereco=$11, numero=$12, bairro=$13, cidade=$14, estado=$15,           observacoes=$16, updated_at=CURRENT_TIMESTAMP         WHERE id=$17       ', [nome, email, passwordHash, telefone, whatsapp, cpf, rg, cnh, cnh_categoria || null, cnh_validade || null, endereco, numero, bairro, cidade, estado, observacoes || null, req.params.id]);     } else {       await pool.query('         UPDATE users SET nome=$1, email=$2, telefone=$3, whatsapp=$4,           cpf=$5, rg=$6, cnh=$7, cnh_categoria=$8, cnh_validade=$9,           endereco=$10, numero=$11, bairro=$12, cidade=$13, estado=$14,           observacoes=$15, updated_at=CURRENT_TIMESTAMP         WHERE id=$16       ', [nome, email, telefone, whatsapp, cpf, rg, cnh, cnh_categoria || null, cnh_validade || null, endereco, numero, bairro, cidade, estado, observacoes || null, req.params.id]);     }      res.redirect('/admin/clientes`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/clientes');
+  }
+});
+
+router.post('/clientes/:id/excluir', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`UPDATE users SET ativo = false, updated_at = CURRENT_TIMESTAMP WHERE id = $1', [req.params.id]);
+    res.redirect('/admin/clientes`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/clientes');
+  }
+});
+
+// ===================== CONTRATOS =====================
+router.get('/contratos', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`       SELECT l.*,         c.nome as cliente_nome, c.cpf as cliente_cpf,         v.modelo as veiculo_modelo, v.placa as veiculo_placa       FROM locacoes l       JOIN users c ON l.cliente_id = c.id       JOIN veiculos v ON l.veiculo_id = v.id       ORDER BY l.created_at DESC     `);
+    res.render('admin/contratos', { contratos: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao listar contratos' });
+  }
+});
+
+router.get('/contratos/novo', requireAdmin, async (req, res) => {
+  try {
+    const clientes = await pool.query("SELECT id, nome, cpf FROM users WHERE role = 'cliente' AND ativo = true ORDER BY nome");
+    const veiculos = await pool.query("SELECT id, modelo, placa FROM veiculos WHERE estado = 'disponivel' AND ativo = true ORDER BY modelo");
+    res.render('admin/contrato-form', { clientes: clientes.rows, veiculos: veiculos.rows, contrato: null, error: null });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar formulário' });
+  }
+});
+
+router.post('/contratos/novo', requireAdmin, async (req, res) => {
+  try {
+    const { cliente_id, veiculo_id, data_inicio, data_fim_prevista, valor_semanal, caucao, km_inicial, observacoes } = req.body;
+
+    await pool.query(`BEGIN`);
+
+    const locResult = await pool.query(`       INSERT INTO locacoes (cliente_id, veiculo_id, data_inicio, data_fim_prevista, valor_semanal, caucao, km_inicial, observacoes, status)       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'ativa`) RETURNING id     ', [cliente_id, veiculo_id, data_inicio, data_fim_prevista, valor_semanal, caucao || 0, km_inicial || 0, observacoes || null]);      const locacaoId = locResult.rows[0].id;      // Gerar pagamentos semanais automaticamente     const inicio = new Date(data_inicio + 'T12:00:00');
+    const fim = new Date(data_fim_prevista + 'T12:00:00');
+    let semanaNum = 1;
+    let current = new Date(inicio);
+
+    while (current <= fim) {
+      const semanaInicio = new Date(current);
+      const semanaFim = new Date(current);
+      semanaFim.setDate(semanaFim.getDate() + 6);
+      if (semanaFim > fim) semanaFim.setTime(fim.getTime());
+
+      const vencimento = new Date(semanaFim);
+      vencimento.setDate(vencimento.getDate() + 1); // Vence no dia seguinte ao fim da semana
+
+      const fmt = (d) => d.toISOString().split('T')[0];
+
+      await pool.query(`         INSERT INTO pagamentos (locacao_id, semana_numero, data_inicio_semana, data_fim_semana, data_vencimento, valor, status)         VALUES ($1,$2,$3,$4,$5,$6,'pendente`)
+      ', [locacaoId, semanaNum, fmt(semanaInicio), fmt(semanaFim), fmt(vencimento), valor_semanal]);
+
+      current.setDate(current.getDate() + 7);
+      semanaNum++;
+    }
+
+    await pool.query("UPDATE veiculos SET estado = 'locado', motorista_atual_id = $1, km_rodado = $2 WHERE id = $3", [cliente_id, km_inicial || 0, veiculo_id]);
+
+    await pool.query(`COMMIT`);
+
+    res.redirect('/admin/contratos');
+  } catch (err) {
+    await pool.query(`ROLLBACK`);
+    console.error(err);
+    const clientes = await pool.query("SELECT id, nome, cpf FROM users WHERE role = 'cliente' AND ativo = true ORDER BY nome");
+    const veiculos = await pool.query("SELECT id, modelo, placa FROM veiculos WHERE estado = 'disponivel' AND ativo = true ORDER BY modelo");
+    res.render('admin/contrato-form', {
+      clientes: clientes.rows,
+      veiculos: veiculos.rows,
+      contrato: req.body,
+      error: 'Erro ao criar contrato. Verifique os dados.'
+    });
+  }
+});
+
+router.get('/contratos/:id/editar', requireAdmin, async (req, res) => {
+  try {
+    const contrato = await pool.query(`SELECT * FROM locacoes WHERE id = $1', [req.params.id]);
+    if (contrato.rows.length === 0) return res.render('error', { message: 'Contrato não encontrado' });
+    const clientes = await pool.query("SELECT id, nome, cpf FROM users WHERE role = 'cliente' AND ativo = true ORDER BY nome");
+    const veiculos = await pool.query("SELECT id, modelo, placa FROM veiculos WHERE ativo = true ORDER BY modelo");
+    res.render('admin/contrato-form', {
+      clientes: clientes.rows,
+      veiculos: veiculos.rows,
+      contrato: contrato.rows[0],
+      error: null
+    });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar contrato' });
+  }
+});
+
+router.post('/contratos/:id/editar', requireAdmin, async (req, res) => {
+  try {
+    const { cliente_id, veiculo_id, data_inicio, data_fim_prevista, valor_semanal, caucao, caucao_pago, km_inicial, km_atual, observacoes, status } = req.body;
+
+    await pool.query('       UPDATE locacoes SET cliente_id=$1, veiculo_id=$2, data_inicio=$3, data_fim_prevista=$4,         valor_semanal=$5, caucao=$6, caucao_pago=$7, km_inicial=$8, km_atual=$9,         observacoes=$10, status=$11, updated_at=CURRENT_TIMESTAMP       WHERE id=$12     ', [cliente_id, veiculo_id, data_inicio, data_fim_prevista, valor_semanal, caucao || 0, caucao_pago || 0, km_inicial || 0, km_atual || 0, observacoes || null, status, req.params.id]);      res.redirect('/admin/contratos`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/contratos');
+  }
+});
+
+router.post('/contratos/:id/encerrar', requireAdmin, async (req, res) => {
+  try {
+    const { data_fim_real, km_final } = req.body;
+
+    await pool.query(`BEGIN`);
+
+    const contrato = await pool.query(`SELECT veiculo_id FROM locacoes WHERE id = $1', [req.params.id]);
+    if (contrato.rows.length === 0) {
+      await pool.query(`ROLLBACK`);
+      return res.redirect('/admin/contratos`);
+    }
+    const veiculoId = contrato.rows[0].veiculo_id;
+
+    await pool.query(`       UPDATE locacoes SET status='encerrada', data_fim_real=$1, km_atual=$2, updated_at=CURRENT_TIMESTAMP       WHERE id=$3     ', [data_fim_real || null, km_final || null, req.params.id]);      await pool.query("UPDATE veiculos SET estado = 'disponivel', motorista_atual_id = NULL WHERE id = $1", [veiculoId]);      await pool.query(`COMMIT`);
+
+    res.redirect('/admin/contratos`);
+  } catch (err) {
+    await pool.query(`ROLLBACK`);
+    console.error(err);
+    res.redirect('/admin/contratos');
+  }
+});
+
+router.post('/contratos/:id/renovar', requireAdmin, async (req, res) => {
+  try {
+    const { nova_data_fim, novo_valor_semanal } = req.body;
+
+    await pool.query(`       UPDATE locacoes SET data_fim_prevista=$1, valor_semanal=$2, updated_at=CURRENT_TIMESTAMP       WHERE id=$3     ', [nova_data_fim, novo_valor_semanal || null, req.params.id]);      res.redirect('/admin/contratos`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/contratos');
+  }
+});
+
+// ===================== FINANCEIRO =====================
+router.get('/financeiro', requireAdmin, async (req, res) => {
+  try {
+    // Resumo geral
+    const totalRecebido = await pool.query("SELECT COALESCE(SUM(valor_pago), 0) as total FROM pagamentos WHERE status = 'pago'");
+    const totalPendente = await pool.query("SELECT COALESCE(SUM(valor - valor_pago), 0) as total FROM pagamentos WHERE status IN ('pendente', 'atrasado')");
+    const totalAtrasado = await pool.query("SELECT COALESCE(SUM(valor - valor_pago), 0) as total FROM pagamentos WHERE status = 'atrasado'");
+    const inadimplentes = await pool.query("SELECT COUNT(DISTINCT locacao_id) as total FROM pagamentos WHERE status = 'atrasado'");
+
+    // Pagamentos recentes
+    const recentes = await pool.query(`       SELECT p.*, l.cliente_id, u.nome as cliente_nome, v.modelo as veiculo_modelo, v.placa as veiculo_placa       FROM pagamentos p       JOIN locacoes l ON p.locacao_id = l.id       JOIN users u ON l.cliente_id = u.id       JOIN veiculos v ON l.veiculo_id = v.id       ORDER BY p.data_vencimento DESC       LIMIT 10     `);
+
+    // Alertas de inadimplência
+    const alertas = await pool.query(`       SELECT p.*, u.nome as cliente_nome, u.telefone, u.whatsapp, v.modelo as veiculo_modelo, v.placa as veiculo_placa       FROM pagamentos p       JOIN locacoes l ON p.locacao_id = l.id       JOIN users u ON l.cliente_id = u.id       JOIN veiculos v ON l.veiculo_id = v.id       WHERE p.status = 'atrasado'       ORDER BY p.data_vencimento ASC     `);
+
+    res.render('admin/financeiro', {
+      resumo: {
+        totalRecebido: parseFloat(totalRecebido.rows[0].total) || 0,
+        totalPendente: parseFloat(totalPendente.rows[0].total) || 0,
+        totalAtrasado: parseFloat(totalAtrasado.rows[0].total) || 0,
+        inadimplentes: parseInt(inadimplentes.rows[0].total) || 0
+      },
+      recentes: recentes.rows,
+      alertas: alertas.rows
+    });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar financeiro' });
+  }
+});
+
+router.get('/financeiro/cobrancas', requireAdmin, async (req, res) => {
+  try {
+    const { status, cliente } = req.query;
+    let query = '
+      SELECT p.*, u.nome as cliente_nome, u.cpf as cliente_cpf, u.telefone, u.whatsapp,
+        v.modelo as veiculo_modelo, v.placa as veiculo_placa
+      FROM pagamentos p
+      JOIN locacoes l ON p.locacao_id = l.id
+      JOIN users u ON l.cliente_id = u.id
+      JOIN veiculos v ON l.veiculo_id = v.id
+      WHERE 1=1
+    ';
+    const params = [];
+    let paramCount = 0;
+
+    if (status) {
+      paramCount++;
+      query += ' AND p.status = $' + (paramCount);
+      params.push(status);
+    }
+    if (cliente) {
+      paramCount++;
+      query += ' AND (u.nome ILIKE $' + (paramCount) + ' OR u.cpf ILIKE $' + (paramCount) + ')';
+      params.push('%' + (cliente) + '%');
+    }
+
+    query += ' ORDER BY p.data_vencimento ASC';
+
+    const result = await pool.query(query, params);
+    res.render('admin/cobrancas', { cobrancas: result.rows, filtros: { status, cliente } });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao listar cobranças' });
+  }
+});
+
+router.post('/financeiro/pagamentos/:id/pagar', requireAdmin, async (req, res) => {
+  try {
+    const { valor_pago, metodo_pagamento } = req.body;
+    await pool.query(`       UPDATE pagamentos SET valor_pago=$1, metodo_pagamento=$2, status='pago', updated_at=CURRENT_TIMESTAMP       WHERE id=$3     ', [valor_pago, metodo_pagamento || 'pix', req.params.id]);     res.redirect('/financeiro/cobrancas`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/financeiro/cobrancas');
+  }
+});
+
+router.post('/financeiro/pagamentos/:id/parcial', requireAdmin, async (req, res) => {
+  try {
+    const { valor_parcial, metodo_pagamento } = req.body;
+    await pool.query(`       UPDATE pagamentos SET valor_pago=valor_pago+$1, metodo_pagamento=$2, status='parcial', updated_at=CURRENT_TIMESTAMP       WHERE id=$3     ', [valor_parcial, metodo_pagamento || 'pix', req.params.id]);     res.redirect('/financeiro/cobrancas`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/financeiro/cobrancas');
+  }
+});
+
+// Atualizar status de pagamentos atrasados (pode ser chamado por cron)
+router.post('/financeiro/atrasados', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`       UPDATE pagamentos SET status='atrasado', updated_at=CURRENT_TIMESTAMP       WHERE status='pendente' AND data_vencimento < CURRENT_DATE     `);
+    // Atualizar locações com pagamentos atrasados para inadimplente
+    await pool.query(`       UPDATE locacoes SET status='inadimplente', updated_at=CURRENT_TIMESTAMP       WHERE id IN (SELECT DISTINCT locacao_id FROM pagamentos WHERE status='atrasado`)
+      AND status = 'ativa'
+    ');
+    res.redirect('/admin/financeiro');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/financeiro');
+  }
+});
+
+// ===================== MULTAS =====================
+router.get('/multas', requireAdmin, async (req, res) => {
+  try {
+    const { status, tipo } = req.query;
+    let query = '
+      SELECT m.*, u.nome as cliente_nome, u.cpf as cliente_cpf,
+        v.modelo as veiculo_modelo, v.placa as veiculo_placa
+      FROM multas m
+      JOIN locacoes l ON m.locacao_id = l.id
+      JOIN users u ON l.cliente_id = u.id
+      JOIN veiculos v ON l.veiculo_id = v.id
+      WHERE 1=1
+    ';
+    const params = [];
+    let paramCount = 0;
+
+    if (status) {
+      paramCount++;
+      query += ' AND m.status = $' + (paramCount);
+      params.push(status);
+    }
+    if (tipo) {
+      paramCount++;
+      query += ' AND m.tipo = $' + (paramCount);
+      params.push(tipo);
+    }
+
+    query += ' ORDER BY m.data_ocorrencia DESC';
+
+    const result = await pool.query(query, params);
+    res.render('admin/multas', { multas: result.rows, filtros: { status, tipo } });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao listar multas' });
+  }
+});
+
+router.get('/multas/nova', requireAdmin, async (req, res) => {
+  try {
+    const locacoes = await pool.query(`       SELECT l.id, u.nome as cliente_nome, v.modelo as veiculo_modelo, v.placa as veiculo_placa       FROM locacoes l       JOIN users u ON l.cliente_id = u.id       JOIN veiculos v ON l.veiculo_id = v.id       WHERE l.status = 'ativa'       ORDER BY u.nome     `);
+    res.render('admin/multa-form', { locacoes: locacoes.rows, multa: null, error: null });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar formulário' });
+  }
+});
+
+router.post('/multas/nova', requireAdmin, async (req, res) => {
+  try {
+    const { locacao_id, tipo, descricao, valor, data_ocorrencia, data_vencimento } = req.body;
+
+    await pool.query(`       INSERT INTO multas (locacao_id, tipo, descricao, valor, data_ocorrencia, data_vencimento, status)       VALUES ($1,$2,$3,$4,$5,$6,'pendente`)
+    ', [locacao_id, tipo, descricao, valor, data_ocorrencia, data_vencimento || null]);
+
+    res.redirect('/admin/multas');
+  } catch (err) {
+    console.error(err);
+    const locacoes = await pool.query(`       SELECT l.id, u.nome as cliente_nome, v.modelo as veiculo_modelo, v.placa as veiculo_placa       FROM locacoes l       JOIN users u ON l.cliente_id = u.id       JOIN veiculos v ON l.veiculo_id = v.id       WHERE l.status = 'ativa'       ORDER BY u.nome     `);
+    res.render('admin/multa-form', {
+      locacoes: locacoes.rows,
+      multa: req.body,
+      error: 'Erro ao registrar multa. Verifique os dados.'
+    });
+  }
+});
+
+router.post('/multas/:id/pagar', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`       UPDATE multas SET status='pago', data_pagamento=CURRENT_DATE, updated_at=CURRENT_TIMESTAMP       WHERE id=$1     ', [req.params.id]);     res.redirect('/admin/multas`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/multas');
+  }
+});
+
+router.post('/multas/:id/cancelar', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`       UPDATE multas SET status='cancelado', updated_at=CURRENT_TIMESTAMP       WHERE id=$1     ', [req.params.id]);     res.redirect('/admin/multas`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/multas');
+  }
+});
+
+
+// ===================== UPLOAD =====================
+router.post('/upload', requireAdmin, upload.single('file'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Nenhum arquivo enviado.' });
+    }
+
+    const { entity_type, entity_id } = req.body;
+
+    if (!entity_type || !entity_id) {
+      return res.status(400).json({ error: 'entity_type e entity_id são obrigatórios.' });
+    }
+
+    const file = {
+      entity_type,
+      entity_id: parseInt(entity_id),
+      filename: req.file.filename,
+      original_name: req.file.originalname,
+      mime_type: req.file.mimetype,
+      size_bytes: req.file.size,
+      url: '/uploads/' + req.file.filename
+    };
+
+    await pool.query(
+      'INSERT INTO uploads (entity_type, entity_id, filename, original_name, mime_type, size_bytes, url) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+      [file.entity_type, file.entity_id, file.filename, file.original_name, file.mime_type, file.size_bytes, file.url]
+    );
+
+    res.json({ success: true, file });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erro ao salvar arquivo.' });
+  }
+});
+
+router.get('/uploads/:filename', requireAdmin, async (req, res) => {
+  try {
+    const { filename } = req.params;
+    const result = await pool.query(`SELECT * FROM uploads WHERE filename = $1', [filename]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'Arquivo não encontrado.' });
+    }
+
+    const file = result.rows[0];
+    const filePath = path.join(__dirname, '../public/uploads', file.filename);
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ error: 'Arquivo físico não encontrado.' });
+    }
+
+    res.setHeader('Content-Type', file.mime_type);
+    res.setHeader('Content-Disposition', 'attachment; filename="' + (file.original_name) + '"`);
+    res.sendFile(filePath);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erro ao baixar arquivo.' });
+  }
+});
+
+// ===================== GESTÃO DE EQUIPE =====================
+router.get('/equipe', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`       SELECT u.id, u.nome, u.email, u.role, r.name as role_name, r.description, r.permissions,         array_agg(ur.role_id) as role_ids       FROM users u       LEFT JOIN user_roles ur ON u.id = ur.user_id       LEFT JOIN roles r ON ur.role_id = r.id       WHERE u.role IN ('admin', 'funcionario`)
+      GROUP BY u.id, u.role, r.name, r.description
+      ORDER BY u.nome
+    ');
+    const roles = await pool.query(`SELECT * FROM roles ORDER BY name`);
+    res.render('admin/equipe', { equipe: result.rows, roles: roles.rows, error: null });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar equipe' });
+  }
+});
+
+router.post('/equipe/nova', requireAdmin, async (req, res) => {
+  try {
+    const { nome, email, senha, role_id } = req.body;
+    const hashedSenha = await bcrypt.hash(senha, 10);
+
+    const result = await pool.query(
+      "INSERT INTO users (nome, email, senha, role) VALUES ($1, $2, $3, 'funcionario') RETURNING id",
+      [nome, email, hashedSenha]
+    );
+
+    await pool.query(
+      'INSERT INTO user_roles (user_id, role_id) VALUES ($1, $2)',
+      [result.rows[0].id, role_id]
+    );
+
+    await logAction(req, 'create', 'user', result.rows[0].id, 'Usuário criado: ' + (nome));
+    res.redirect('/admin/equipe');
+  } catch (err) {
+    console.error(err);
+    const result = await pool.query(`       SELECT u.id, u.nome, u.email, u.role, r.name as role_name, r.description, r.permissions       FROM users u       LEFT JOIN user_roles ur ON u.id = ur.user_id       LEFT JOIN roles r ON ur.role_id = r.id       WHERE u.role IN ('admin', 'funcionario`)
+      GROUP BY u.id, u.role, r.name, r.description
+    ');
+    const roles = await pool.query(`SELECT * FROM roles ORDER BY name`);
+    res.render('admin/equipe', { equipe: result.rows, roles: roles.rows, error: 'Erro ao criar usuário.' });
+  }
+});
+
+router.post('/equipe/:id/excluir', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`DELETE FROM user_roles WHERE user_id = $1', [req.params.id]);
+    await pool.query('UPDATE users SET role = NULL WHERE id = $1', [req.params.id]);
+    await logAction(req, 'delete', 'user', req.params.id);
+    res.redirect('/admin/equipe`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/equipe');
+  }
+});
+
+// ===================== MANUTENCAO PREVENTIVA =====================
+router.get('/manutencao', requireAdmin, async (req, res) => {
+  try {
+    const { status, veiculo_id } = req.query;
+    let query = 'SELECT mp.*, v.modelo as veiculo_modelo, v.placa as veiculo_placa, v.km_rodado FROM manutencao_planos mp JOIN veiculos v ON mp.veiculo_id = v.id WHERE 1=1';
+    const params = [];
+    let paramCount = 0;
+
+    if (status) {
+      paramCount++;
+      query += ' AND mp.status = $' + paramCount;
+      params.push(status);
+    }
+    if (veiculo_id) {
+      paramCount++;
+      query += ' AND mp.veiculo_id = $' + paramCount;
+      params.push(parseInt(veiculo_id));
+    }
+
+    query += ' ORDER BY mp.km_proxima ASC';
+
+    const result = await pool.query(query, params);
+    const veiculos = await pool.query(`SELECT id, modelo, placa FROM veiculos WHERE ativo = true ORDER BY modelo`);
+
+    res.render('admin/manutencao', {
+      planos: result.rows,
+      veiculos: veiculos.rows,
+      filtros: { status, veiculo_id }
+    });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar manutencoes' });
+  }
+});
+
+router.get('/manutencao/nova', requireAdmin, async (req, res) => {
+  try {
+    const veiculos = await pool.query(`SELECT id, modelo, placa, km_rodado FROM veiculos WHERE ativo = true ORDER BY modelo`);
+    res.render('admin/manutencao-form', { veiculos: veiculos.rows, plano: null, error: null });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar formulario' });
+  }
+});
+
+router.post('/manutencao/nova', requireAdmin, async (req, res) => {
+  try {
+    const { veiculo_id, tipo, descricao, intervalo_km, intervalo_dias, km_ultima_realizacao, data_ultima_realizacao } = req.body;
+    const veiculo = await pool.query(`SELECT km_rodado FROM veiculos WHERE id = $1', [veiculo_id]);
+    const kmAtual = parseInt(veiculo.rows[0].km_rodado) || 0;
+    const kmUltima = parseInt(km_ultima_realizacao) || kmAtual;
+    const kmProxima = kmUltima + parseInt(intervalo_km);
+
+    let dataProxima = null;
+    if (intervalo_dias) {
+      const dataBase = data_ultima_realizacao ? new Date(data_ultima_realizacao) : new Date();
+      dataBase.setDate(dataBase.getDate() + parseInt(intervalo_dias));
+      dataProxima = dataBase.toISOString().split('T`)[0];
+    }
+
+    await pool.query(
+      'INSERT INTO manutencao_planos (veiculo_id, tipo, descricao, intervalo_km, intervalo_dias, km_ultima_realizacao, data_ultima_realizacao, km_proxima, data_proxima) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [veiculo_id, tipo, descricao, intervalo_km, intervalo_dias || null, kmUltima, data_ultima_realizacao || null, kmProxima, dataProxima]
+    );
+
+    await logAction(req, 'create', 'manutencao_plano', veiculo_id, 'Plano criado: ' + tipo);
+    res.redirect('/admin/manutencao');
+  } catch (err) {
+    console.error(err);
+    const veiculos = await pool.query(`SELECT id, modelo, placa, km_rodado FROM veiculos WHERE ativo = true ORDER BY modelo`);
+    res.render('admin/manutencao-form', { veiculos: veiculos.rows, plano: req.body, error: 'Erro ao criar plano.' });
+  }
+});
+
+router.post('/manutencao/:id/concluir', requireAdmin, async (req, res) => {
+  try {
+    const plano = await pool.query(`SELECT * FROM manutencao_planos WHERE id = $1', [req.params.id]);
+    if (plano.rows.length > 0) {
+      const p = plano.rows[0];
+      await pool.query(
+        'INSERT INTO manutencao_historico (veiculo_id, plano_id, tipo, descricao, km_realizacao, data_realizacao) VALUES ($1,$2,$3,$4,$5,CURRENT_DATE)',
+        [p.veiculo_id, p.id, p.tipo, p.descricao, p.km_proxima]
+      );
+      await pool.query('UPDATE manutencao_planos SET status=$1 WHERE id=$2', ['concluido', req.params.id]);
+      await logAction(req, 'complete', 'manutencao_plano', req.params.id, 'Concluido: ' + p.tipo);
+    }
+    res.redirect('/admin/manutencao`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/manutencao');
+  }
+});
+
+router.get('/manutencao/historico', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT mh.*, v.modelo as veiculo_modelo, v.placa as veiculo_placa FROM manutencao_historico mh JOIN veiculos v ON mh.veiculo_id = v.id ORDER BY mh.data_realizacao DESC LIMIT 50'
+    );
+    res.render('admin/manutencao-historico', { historico: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar historico' });
+  }
+});
+
+// ===================== RELATORIOS ESTATISTICOS =====================
+router.get('/relatorios', requireAdmin, async (req, res) => {
+  try {
+    const { tipo, data_inicio, data_fim } = req.query;
+    const dtIni = data_inicio || new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+    const dtFim = data_fim || new Date().toISOString().split('T')[0];
+
+    let dados = {};
+    const filtroData = "created_at >= '" + dtIni + "' AND created_at <= '" + dtFim + " 23:59:59'";
+
+    // Receita por periodo
+    const receita = await pool.query(
+      "SELECT DATE_TRUNC('month', data_vencimento) as mes, SUM(valor_pago) as total, COUNT(*) as qtd FROM pagamentos WHERE status='pago' AND data_vencimento >= $1 AND data_vencimento <= $2 GROUP BY DATE_TRUNC('month', data_vencimento) ORDER BY mes DESC LIMIT 12",
+      [dtIni, dtFim]
+    );
+
+    // Inadimplencia
+    const inadimplencia = await pool.query(
+      "SELECT u.nome, u.cpf, SUM(p.valor - p.valor_pago) as total_devido, COUNT(*) as qtd_atrasados, MAX(p.data_vencimento) as ultimo_vencimento FROM pagamentos p JOIN locacoes l ON p.locacao_id = l.id JOIN users u ON l.cliente_id = u.id WHERE p.status IN ('pendente','atrasado') AND p.data_vencimento < CURRENT_DATE GROUP BY u.nome, u.cpf ORDER BY total_devido DESC"
+    );
+
+    // Ocupacao da frota
+    const ocupacao = await pool.query(
+      "SELECT estado, COUNT(*) as total FROM veiculos WHERE ativo = true GROUP BY estado"
+    );
+
+    // Custos de manutencao por veiculo
+    const manutencao = await pool.query(
+      "SELECT v.modelo, v.placa, SUM(mh.custo) as total_custo, COUNT(*) as qtd_manutencoes, MAX(mh.data_realizacao) as ultima FROM manutencao_historico mh JOIN veiculos v ON mh.veiculo_id = v.id WHERE mh.data_realizacao >= $1 AND mh.data_realizacao <= $2 GROUP BY v.modelo, v.placa ORDER BY total_custo DESC",
+      [dtIni, dtFim]
+    );
+
+    // Multas por periodo
+    const multas = await pool.query(
+      "SELECT m.tipo, COUNT(*) as qtd, SUM(m.valor) as total FROM multas m WHERE " + filtroData + " GROUP BY m.tipo ORDER BY total DESC"
+    );
+
+    // Resumo geral
+    const totalRecebido = await pool.query(
+      "SELECT COALESCE(SUM(valor_pago), 0) as total FROM pagamentos WHERE status='pago' AND data_vencimento >= $1 AND data_vencimento <= $2",
+      [dtIni, dtFim]
+    );
+    const totalPendente = await pool.query(
+      "SELECT COALESCE(SUM(valor - valor_pago), 0) as total FROM pagamentos WHERE status IN ('pendente','atrasado')"
+    );
+    const totalMultas = await pool.query(
+      "SELECT COALESCE(SUM(valor), 0) as total FROM multas WHERE status='pendente'"
+    );
+    const totalManutencao = await pool.query(
+      "SELECT COALESCE(SUM(custo), 0) as total FROM manutencao_historico WHERE data_realizacao >= $1 AND data_realizacao <= $2",
+      [dtIni, dtFim]
+    );
+
+    dados = {
+      receita: receita.rows,
+      inadimplencia: inadimplencia.rows,
+      ocupacao: ocupacao.rows,
+      manutencao: manutencao.rows,
+      multas: multas.rows,
+      resumo: {
+        totalRecebido: parseFloat(totalRecebido.rows[0].total) || 0,
+        totalPendente: parseFloat(totalPendente.rows[0].total) || 0,
+        totalMultas: parseFloat(totalMultas.rows[0].total) || 0,
+        totalManutencao: parseFloat(totalManutencao.rows[0].total) || 0
+      }
+    };
+
+    res.render('admin/relatorios', {
+      dados,
+      filtros: { tipo, data_inicio: dtIni, data_fim: dtFim }
+    });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao gerar relatorios' });
+  }
+});
+
+// Exportacao CSV
+router.get('/relatorios/exportar', requireAdmin, async (req, res) => {
+  try {
+    const { tipo, data_inicio, data_fim } = req.query;
+    const dtIni = data_inicio || new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0];
+    const dtFim = data_fim || new Date().toISOString().split('T')[0];
+
+    let csv = '';
+    let filename = '';
+
+    if (tipo === 'receita') {
+      filename = 'receita_' + dtIni + '_a_' + dtFim + '.csv';
+      const result = await pool.query(
+        "SELECT p.id, u.nome as cliente, p.valor, p.valor_pago, p.data_vencimento, p.status FROM pagamentos p JOIN locacoes l ON p.locacao_id = l.id JOIN users u ON l.cliente_id = u.id WHERE p.data_vencimento >= $1 AND p.data_vencimento <= $2 ORDER BY p.data_vencimento",
+        [dtIni, dtFim]
+      );
+      csv = 'ID,Cliente,Valor,Valor Pago,Vencimento,Status\n';
+      result.rows.forEach(r => {
+        csv += r.id + ',"' + r.cliente + '",' + r.valor + ',' + r.valor_pago + ',' + r.data_vencimento + ',' + r.status + '\n';
+      });
+    } else if (tipo === 'inadimplencia') {
+      filename = 'inadimplencia_' + dtIni + '_a_' + dtFim + '.csv';
+      const result = await pool.query(
+        "SELECT u.nome, u.cpf, SUM(p.valor - p.valor_pago) as total_devido, COUNT(*) as qtd_atrasados FROM pagamentos p JOIN locacoes l ON p.locacao_id = l.id JOIN users u ON l.cliente_id = u.id WHERE p.status IN ('pendente','atrasado') AND p.data_vencimento < CURRENT_DATE GROUP BY u.nome, u.cpf ORDER BY total_devido DESC"
+      );
+      csv = 'Nome,CPF,Total Devido,Qtd Atrasados\n';
+      result.rows.forEach(r => {
+        csv += '"' + r.nome + '","' + r.cpf + '",' + r.total_devido + ',' + r.qtd_atrasados + '\n';
+      });
+    } else if (tipo === 'manutencao') {
+      filename = 'manutencao_' + dtIni + '_a_' + dtFim + '.csv';
+      const result = await pool.query(
+        "SELECT v.modelo, v.placa, mh.tipo, mh.descricao, mh.km_realizacao, mh.data_realizacao, mh.custo, mh.oficina FROM manutencao_historico mh JOIN veiculos v ON mh.veiculo_id = v.id WHERE mh.data_realizacao >= $1 AND mh.data_realizacao <= $2 ORDER BY mh.data_realizacao DESC",
+        [dtIni, dtFim]
+      );
+      csv = 'Veiculo,Placa,Tipo,Descricao,KM,Data,Custo,Oficina\n';
+      result.rows.forEach(r => {
+        csv += '"' + r.modelo + '","' + r.placa + '","' + r.tipo + '","' + (r.descricao || '') + '",' + r.km_realizacao + ',' + r.data_realizacao + ',' + (r.custo || 0) + ',"' + (r.oficina || '') + '"\n';
+      });
+    } else {
+      filename = 'relatorio_completo_' + dtIni + '_a_' + dtFim + '.csv';
+      csv = 'Relatorio Completo - ' + dtIni + ' a ' + dtFim + '\n\n';
+      csv += 'RESUMO FINANCEIRO\n';
+      const rec = await pool.query("SELECT COALESCE(SUM(valor_pago), 0) as total FROM pagamentos WHERE status='pago' AND data_vencimento >= $1 AND data_vencimento <= $2", [dtIni, dtFim]);
+      const pend = await pool.query("SELECT COALESCE(SUM(valor - valor_pago), 0) as total FROM pagamentos WHERE status IN ('pendente','atrasado')");
+      csv += 'Total Recebido,' + rec.rows[0].total + '\n';
+      csv += 'Total Pendente,' + pend.rows[0].total + '\n';
+    }
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="' + filename + '"');
+    res.send('\uFEFF' + csv);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/relatorios');
+  }
+});
+
+// ===================== SUPORTE E CHAMADOS =====================
+router.get('/suporte', requireAdmin, async (req, res) => {
+  try {
+    const { status, prioridade, tipo } = req.query;
+    let query = 'SELECT c.*, u.nome as cliente_nome, u.telefone as cliente_telefone, r.nome as responsavel_nome FROM chamados c LEFT JOIN users u ON c.cliente_id = u.id LEFT JOIN users r ON c.responsavel_id = r.id WHERE 1=1';
+    const params = [];
+    let paramCount = 0;
+
+    if (status) {
+      paramCount++;
+      query += ' AND c.status = $' + paramCount;
+      params.push(status);
+    }
+    if (prioridade) {
+      paramCount++;
+      query += ' AND c.prioridade = $' + paramCount;
+      params.push(prioridade);
+    }
+    if (tipo) {
+      paramCount++;
+      query += ' AND c.tipo = $' + paramCount;
+      params.push(tipo);
+    }
+
+    query += ' ORDER BY c.created_at DESC';
+
+    const result = await pool.query(query, params);
+    const responsaveis = await pool.query("SELECT id, nome FROM users WHERE role IN ('admin','funcionario') AND ativo = true ORDER BY nome");
+
+    res.render('admin/suporte', {
+      chamados: result.rows,
+      responsaveis: responsaveis.rows,
+      filtros: { status, prioridade, tipo }
+    });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar chamados' });
+  }
+});
+
+router.get('/suporte/novo', requireAdmin, async (req, res) => {
+  try {
+    const clientes = await pool.query("SELECT id, nome, telefone FROM users WHERE role = 'cliente' AND ativo = true ORDER BY nome");
+    const responsaveis = await pool.query("SELECT id, nome FROM users WHERE role IN ('admin','funcionario') AND ativo = true ORDER BY nome");
+    res.render('admin/suporte-form', { clientes: clientes.rows, responsaveis: responsaveis.rows, chamado: null, error: null });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar formulario' });
+  }
+});
+
+router.post('/suporte/novo', requireAdmin, async (req, res) => {
+  try {
+    const { cliente_id, tipo, assunto, descricao, prioridade, responsavel_id } = req.body;
+    await pool.query(
+      'INSERT INTO chamados (cliente_id, tipo, assunto, descricao, prioridade, responsavel_id, status) VALUES ($1,$2,$3,$4,$5,$6,$aberto)',
+      [cliente_id, tipo, assunto, descricao, prioridade, responsavel_id || null]
+    );
+    await logAction(req, 'create', 'chamado', null, 'Chamado criado: ' + assunto);
+    // Notificacao para o admin
+    await criarNotificacao({
+      tipo: 'chamado_novo',
+      destinatario_tipo: 'admin',
+      destinatario_id: req.session.user.id,
+      canal: 'sistema',
+      dados: { chamado_id: null, assunto: assunto, cliente_nome: '' }
+    });
+    res.redirect('/admin/suporte');
+  } catch (err) {
+    console.error(err);
+    const clientes = await pool.query("SELECT id, nome FROM users WHERE role = 'cliente' AND ativo = true ORDER BY nome");
+    const responsaveis = await pool.query("SELECT id, nome FROM users WHERE role IN ('admin','funcionario') AND ativo = true ORDER BY nome");
+    res.render('admin/suporte-form', { clientes: clientes.rows, responsaveis: responsaveis.rows, chamado: req.body, error: 'Erro ao criar chamado.' });
+  }
+});
+
+router.get('/suporte/:id', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`SELECT c.*, u.nome as cliente_nome, u.telefone as cliente_telefone, u.email as cliente_email, r.nome as responsavel_nome FROM chamados c LEFT JOIN users u ON c.cliente_id = u.id LEFT JOIN users r ON c.responsavel_id = r.id WHERE c.id = $1', [req.params.id]);
+    if (result.rows.length === 0) {
+      return res.redirect('/admin/suporte`);
+    }
+    const responsaveis = await pool.query("SELECT id, nome FROM users WHERE role IN ('admin','funcionario') AND ativo = true ORDER BY nome");
+    res.render('admin/suporte-detalhe', { chamado: result.rows[0], responsaveis: responsaveis.rows });
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/suporte');
+  }
+});
+
+router.post('/suporte/:id/responder', requireAdmin, async (req, res) => {
+  try {
+    const { resposta, status, responsavel_id } = req.body;
+    await pool.query(
+      'UPDATE chamados SET resposta = $1, status = $2, responsavel_id = $3, data_resposta = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = $4',
+      [resposta, status, responsavel_id || null, req.params.id]
+    );
+    await logAction(req, 'update', 'chamado', req.params.id, 'Chamado atualizado: ' + status);
+    res.redirect('/admin/suporte/' + req.params.id);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/suporte/' + req.params.id);
+  }
+});
+
+router.post('/suporte/:id/excluir', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`DELETE FROM chamados WHERE id = $1', [req.params.id]);
+    await logAction(req, 'delete', 'chamado', req.params.id);
+    res.redirect('/admin/suporte`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/suporte');
+  }
+});
+
+// ===================== BLOQUEIO / DESBLOQUEIO =====================
+router.post('/veiculos/:id/bloquear', requireAdmin, async (req, res) => {
+  try {
+    const { motivo } = req.body;
+    if (!motivo) {
+      return res.redirect('/admin/veiculos');
+    }
+    const veiculo = await pool.query(`SELECT * FROM veiculos WHERE id = $1', [req.params.id]);
+    if (veiculo.rows.length === 0) {
+      return res.redirect('/admin/veiculos`);
+    }
+    const v = veiculo.rows[0];
+    await pool.query(`UPDATE veiculos SET estado = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', ['bloqueado', req.params.id]);
+    await pool.query(
+      'INSERT INTO bloqueio_logs (veiculo_id, cliente_id, acao, motivo, admin_id) VALUES ($1,$2,$3,$4,$5)',
+      [req.params.id, v.motorista_atual_id, 'bloquear', motivo, req.session.user.id]
+    );
+    await logAction(req, 'block', 'veiculo', req.params.id, 'Bloqueado: ' + motivo);
+    // Notificacao automatica para o cliente
+    if (v.motorista_atual_id) {
+      await criarNotificacao({
+        tipo: 'bloqueio',
+        destinatario_tipo: 'cliente',
+        destinatario_id: v.motorista_atual_id,
+        canal: 'sistema',
+        dados: {
+          veiculo_modelo: v.modelo,
+          veiculo_placa: v.placa,
+          motivo: motivo
+        }
+      });
+    }
+    res.redirect('/admin/veiculos`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/veiculos');
+  }
+});
+
+router.post('/veiculos/:id/desbloquear', requireAdmin, async (req, res) => {
+  try {
+    const { motivo } = req.body;
+    if (!motivo) {
+      return res.redirect('/admin/veiculos');
+    }
+    const veiculo = await pool.query(`SELECT * FROM veiculos WHERE id = $1', [req.params.id]);
+    if (veiculo.rows.length === 0) {
+      return res.redirect('/admin/veiculos`);
+    }
+    const v = veiculo.rows[0];
+    await pool.query(`UPDATE veiculos SET estado = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', ['disponivel', req.params.id]);
+    await pool.query(
+      'INSERT INTO bloqueio_logs (veiculo_id, cliente_id, acao, motivo, admin_id) VALUES ($1,$2,$3,$4,$5)',
+      [req.params.id, v.motorista_atual_id, 'desbloquear', motivo, req.session.user.id]
+    );
+    await logAction(req, 'unblock', 'veiculo', req.params.id, 'Desbloqueado: ' + motivo);
+    // Notificacao automatica para o cliente
+    if (v.motorista_atual_id) {
+      await criarNotificacao({
+        tipo: 'desbloqueio',
+        destinatario_tipo: 'cliente',
+        destinatario_id: v.motorista_atual_id,
+        canal: 'sistema',
+        dados: {
+          veiculo_modelo: v.modelo,
+          veiculo_placa: v.placa
+        }
+      });
+    }
+    res.redirect('/admin/veiculos`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/veiculos');
+  }
+});
+
+router.get('/bloqueios', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT bl.*, v.modelo as veiculo_modelo, v.placa as veiculo_placa, u.nome as cliente_nome, a.nome as admin_nome FROM bloqueio_logs bl JOIN veiculos v ON bl.veiculo_id = v.id LEFT JOIN users u ON bl.cliente_id = u.id LEFT JOIN users a ON bl.admin_id = a.id ORDER BY bl.created_at DESC LIMIT 100'
+    );
+    res.render('admin/bloqueios', { logs: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar historico de bloqueios' });
+  }
+});
+
+// ===================== EVENTOS E REGRAS =====================
+router.get('/eventos', requireAdmin, async (req, res) => {
+  try {
+    const { tipo, lido } = req.query;
+    let query = 'SELECT e.*, u.nome as usuario_nome FROM eventos e LEFT JOIN users u ON e.entity_id = u.id WHERE 1=1';
+    const params = [];
+    let paramCount = 0;
+
+    if (tipo) {
+      paramCount++;
+      query += ' AND e.tipo = $' + paramCount;
+      params.push(tipo);
+    }
+    if (lido === 'nao') {
+      query += ' AND e.lido = false';
+    } else if (lido === 'sim') {
+      query += ' AND e.lido = true';
+    }
+
+    query += ' ORDER BY e.created_at DESC LIMIT 100';
+
+    const result = await pool.query(query, params);
+    const naolidos = await pool.query(`SELECT COUNT(*) FROM eventos WHERE lido = false`);
+
+    res.render('admin/eventos', {
+      eventos: result.rows,
+      naoluidos: parseInt(naolidos.rows[0].count),
+      filtros: { tipo, lido }
+    });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar eventos' });
+  }
+});
+
+router.post('/eventos/:id/marcar-lido', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`UPDATE eventos SET lido = true WHERE id = $1', [req.params.id]);
+    res.redirect('/admin/eventos`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/eventos');
+  }
+});
+
+router.post('/eventos/marcar-todos-lidos', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`UPDATE eventos SET lido = true WHERE lido = false`);
+    res.redirect('/admin/eventos');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/eventos');
+  }
+});
+
+router.get('/regras', requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(`SELECT * FROM regras ORDER BY created_at DESC`);
+    res.render('admin/regras', { regras: result.rows });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar regras' });
+  }
+});
+
+router.post('/regras/nova', requireAdmin, async (req, res) => {
+  try {
+    const { nome, descricao, evento_trigger, condicao, acao, acao_params } = req.body;
+    await pool.query(
+      'INSERT INTO regras (nome, descricao, evento_trigger, condicao, acao, acao_params) VALUES ($1,$2,$3,$4,$5,$6)',
+      [nome, descricao, evento_trigger, condicao || null, acao, acao_params || null]
+    );
+    await logAction(req, 'create', 'regra', null, 'Regra criada: ' + nome);
+    res.redirect('/admin/regras');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/regras');
+  }
+});
+
+router.post('/regras/:id/toggle', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`UPDATE regras SET ativa = NOT ativa WHERE id = $1', [req.params.id]);
+    res.redirect('/admin/regras`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/regras');
+  }
+});
+
+router.post('/regras/:id/excluir', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`DELETE FROM regras WHERE id = $1', [req.params.id]);
+    res.redirect('/admin/regras`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/regras');
+  }
+});
+
+
+// ===================== EXTRACAO CRLV =====================
+const { extrairDadosCRLV } = require('../services/crlvExtractor');
+
+router.post('/veiculos/extrair-crlv', requireAdmin, upload.single('crlv'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Nenhum arquivo enviado.' });
+    }
+
+    const fs = require('fs');
+    const pdfBuffer = fs.readFileSync(req.file.path);
+
+    const resultado = await extrairDadosCRLV(pdfBuffer);
+
+    // Limpar arquivo temporario
+    fs.unlinkSync(req.file.path);
+
+    if (!resultado.success) {
+      return res.status(422).json({ error: resultado.error });
+    }
+
+    res.json({ success: true, dados: resultado.dados });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erro ao processar documento.' });
+  }
+});
+
+// ===================== EXTRACAO CNH-E =====================
+const { extrairDadosCNH } = require('../services/cnhExtractor');
+
+router.post('/clientes/extrair-cnh', requireAdmin, upload.single('cnh'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'Nenhum arquivo enviado.' });
+    }
+
+    const fs = require('fs');
+    const pdfBuffer = fs.readFileSync(req.file.path);
+
+    const resultado = await extrairDadosCNH(pdfBuffer);
+
+    // Limpar arquivo temporario
+    fs.unlinkSync(req.file.path);
+
+    if (!resultado.success) {
+      return res.status(422).json({ error: resultado.error });
+    }
+
+    res.json({ success: true, dados: resultado.dados });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erro ao processar documento.' });
+  }
+});
+
+module.exports = router;
+
+// ===================== NOTIFICACOES =====================
+
+router.get('/notificacoes', requireAdmin, async (req, res) => {
+  try {
+    const { status, tipo, destinatario_tipo } = req.query;
+    let query = 'SELECT n.*, ' +
+      'CASE WHEN n.destinatario_tipo = 'cliente' THEN u.nome ' +
+      'WHEN n.destinatario_tipo = 'admin' THEN a.nome ' +
+      'ELSE n.destinatario_tipo END as destinatario_nome ' +
+      'FROM notificacoes n ' +
+      'LEFT JOIN users u ON n.destinatario_id = u.id AND n.destinatario_tipo = 'cliente' ' +
+      'LEFT JOIN users a ON n.destinatario_id = a.id AND n.destinatario_tipo = 'admin' ' +
+      'WHERE 1=1';
+    const params = [];
+    let paramCount = 0;
+
+    if (status) { paramCount++; query += ' AND n.status = $' + paramCount; params.push(status); }
+    if (tipo) { paramCount++; query += ' AND n.tipo = $' + paramCount; params.push(tipo); }
+    if (destinatario_tipo) { paramCount++; query += ' AND n.destinatario_tipo = $' + paramCount; params.push(destinatario_tipo); }
+
+    query += ' ORDER BY n.created_at DESC LIMIT 100';
+
+    const result = await pool.query(query, params);
+    const pendentes = await pool.query(`SELECT COUNT(*) FROM notificacoes WHERE status = $1', ['pendente']);
+
+    res.render('admin/notificacoes', {
+      notificacoes: result.rows,
+      pendentes: parseInt(pendentes.rows[0].count),
+      filtros: { status, tipo, destinatario_tipo }
+    });
+  } catch (err) {
+    console.error(err);
+    res.render('error', { message: 'Erro ao carregar notificacoes' });
+  }
+});
+
+router.post('/notificacoes/enviar-pendentes', requireAdmin, async (req, res) => {
+  try {
+    const enviadas = await enviarNotificacoesPendentes();
+    console.log('[Notificacao] ' + (enviadas) + ' notificacoes processadas`);
+    res.redirect('/admin/notificacoes');
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/notificacoes');
+  }
+});
+
+router.post('/notificacoes/:id/marcar-lida', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`UPDATE notificacoes SET status=$1, data_leitura=CURRENT_TIMESTAMP WHERE id=$2', ['lido', req.params.id]);
+    res.redirect('/admin/notificacoes`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/notificacoes');
+  }
+});
+
+router.post('/notificacoes/:id/excluir', requireAdmin, async (req, res) => {
+  try {
+    await pool.query(`DELETE FROM notificacoes WHERE id = $1', [req.params.id]);
+    res.redirect('/admin/notificacoes`);
+  } catch (err) {
+    console.error(err);
+    res.redirect('/admin/notificacoes');
+  }
+});
+
+// API para criar notificacao manual
+router.post('/notificacoes/criar', requireAdmin, async (req, res) => {
+  try {
+    const { tipo, destinatario_tipo, destinatario_id, canal, dados } = req.body;
+    const id = await criarNotificacao({ tipo, destinatario_tipo, destinatario_id, canal, dados: dados || {} });
+    if (id) {
+      res.json({ success: true, id });
+    } else {
+      res.status(422).json({ error: 'Erro ao criar notificacao' });
+    }
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erro interno' });
+  }
+});

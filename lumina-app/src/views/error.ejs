@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<body>
+  <div class="login-container">
+    <div class="login-box">
+      <div class="login-logo">
+        <h1>⚠️ Erro</h1>
+      </div>
+      <div class="error-container">
+        <p><%= typeof message !== 'undefined' ? message : 'Ocorreu um erro inesperado.' %></p>
+        <a href="/" class="btn btn-primary">Voltar ao Início</a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

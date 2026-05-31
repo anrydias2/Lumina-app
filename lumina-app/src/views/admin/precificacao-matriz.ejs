@@ -1,0 +1,200 @@
+<%- include('../partials/admin-layout', {
+  title: 'Precificação',
+  extra_css: '/css/admin-pages.css?v=3'
+}) %>
+
+<div class="page-header">
+  <div>
+    <h2>💰 Precificação — Matriz de Preços</h2>
+    <p class="text-muted text-sm">Gerencie os preços de cada veículo por categoria e garantia. Cada veículo precisa ter 6 combinações (2 categorias × 3 garantias) para ser considerado "Precificado".</p>
+  </div>
+  <div class="header-actions">
+    <form method="POST" action="/admin/precificacao/popular" style="display:inline;">
+      <button type="submit" class="btn btn-outline btn-sm" title="Preencher automaticamente baseado nos valores dos veículos">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 21h5v-5"/></svg>
+        Popular Matriz
+      </button>
+    </form>
+  </div>
+</div>
+
+<% if (typeof sucesso !== 'undefined' && sucesso) { %>
+  <div class="alert-success mb-4">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <%= sucesso %>
+  </div>
+<% } %>
+
+<% if (typeof erro !== 'undefined' && erro) { %>
+  <div class="alert-danger mb-4">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+    <%= erro %>
+  </div>
+<% } %>
+
+<!-- Cards de Veículos -->
+<div class="precificacao-grid">
+  <% veiculos.forEach(v => {
+    const totalCombo = Object.keys(v.categorias).length;
+    const isCompleto = totalCombo >= 6;
+    const statusClass = isCompleto ? 'status-ok' : 'status-pendente';
+    const statusIcon = isCompleto ? '✓' : '⚠';
+    const statusLabel = isCompleto ? 'Precificado' : 'Pendente';
+  %>
+    <div class="card precificacao-card">
+      <div class="card-body">
+        <div class="precificacao-header">
+          <div class="precificacao-veiculo">
+            <h3><%= v.nome %></h3>
+            <% if (v.placa) { %>
+              <span class="badge badge-secondary badge-sm"><%= v.placa %></span>
+            <% } %>
+          </div>
+          <span class="ins-badge <%= statusClass %>">
+            <% if (isCompleto) { %>
+              <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <% } else { %>
+              <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <% } %>
+            <%= statusLabel %> <%= totalCombo %>/6
+          </span>
+        </div>
+
+        <!-- Mini resumo das combinações -->
+        <div class="precificacao-combos">
+          <% ['locacao_padrao','locacao_compra'].forEach(cat => {
+            const catLabel = cat === 'locacao_padrao' ? 'Locação' : 'Compra';
+          %>
+            <div class="combo-row">
+              <span class="combo-cat"><%= catLabel %></span>
+              <div class="combo-badges">
+                <% ['fiador','avalista','sem_garantia'].forEach(gar => {
+                  const key = cat + '_' + gar;
+                  const combo = v.categorias[key];
+                  const garShort = gar === 'fiador' ? 'Fiador' : gar === 'avalista' ? 'Avalista' : 'Sem Gar.';
+                %>
+                  <span class="combo-badge <%= combo ? 'filled' : 'missing' %>" title="<%= garShort %>: <%= combo ? 'R$ ' + Number(combo.valor_semanal).toLocaleString('pt-BR', {minimumFractionDigits:2}) : 'não cadastrado' %>">
+                    <%= combo ? '●' : '○' %> <%= garShort %>
+                  </span>
+                <% }) %>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+
+        <!-- Valores resumidos (menor caução total entre os 6) -->
+        <div class="precificacao-resumo">
+          <% 
+            const allCombos = Object.values(v.categorias);
+            const semanas = allCombos.filter(c => c.valor_semanal > 0).map(c => Number(c.valor_semanal));
+            const cases = allCombos.filter(c => c.caucao_total > 0).map(c => Number(c.caucao_total));
+            const minSem = semanas.length > 0 ? Math.min(...semanas) : 0;
+            const maxSem = semanas.length > 0 ? Math.max(...semanas) : 0;
+            const minCau = cases.length > 0 ? Math.min(...cases) : 0;
+          %>
+          <% if (semanas.length > 0) { %>
+            <div class="resumo-item">
+              <span class="resumo-label">Semanal</span>
+              <span class="resumo-val">R$ <%= minSem.toLocaleString('pt-BR', {minimumFractionDigits:2}) %> – R$ <%= maxSem.toLocaleString('pt-BR', {minimumFractionDigits:2}) %></span>
+            </div>
+            <div class="resumo-item">
+              <span class="resumo-label">Caução</span>
+              <span class="resumo-val">a partir de R$ <%= minCau.toLocaleString('pt-BR', {minimumFractionDigits:2}) %></span>
+            </div>
+          <% } else { %>
+            <div class="resumo-item">
+              <span class="resumo-label text-muted">Nenhum preço cadastrado</span>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="precificacao-actions">
+          <a href="/admin/precificacao/<%= v.id %>/editar" class="btn btn-primary btn-sm btn-block">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            <%= isCompleto ? 'Editar Precificação' : 'Precificar' %>
+          </a>
+        </div>
+      </div>
+    </div>
+  <% }) %>
+</div>
+
+<style>
+.precificacao-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 1.25rem;
+}
+.precificacao-card .card-body { padding: 1.25rem; }
+.precificacao-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+.precificacao-veiculo h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 4px 0;
+  color: var(--text);
+}
+.precificacao-combos {
+  margin-bottom: 1rem;
+}
+.combo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.combo-cat {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  min-width: 55px;
+}
+.combo-badges {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.combo-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+.combo-badge.filled {
+  background: #dcfce7;
+  color: #166534;
+}
+.combo-badge.missing {
+  background: #fef3c7;
+  color: #92400e;
+}
+.precificacao-resumo {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 1rem;
+}
+.resumo-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.resumo-label {
+  color: var(--text-muted);
+}
+.resumo-val {
+  font-weight: 600;
+  color: var(--text);
+}
+.precificacao-actions .btn-block {
+  width: 100%;
+  justify-content: center;
+}
+</style>
+
+<%- include('../partials/admin-layout-close') %>

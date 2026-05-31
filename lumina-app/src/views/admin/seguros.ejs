@@ -1,0 +1,66 @@
+<%- include('../partials/admin-layout', {
+  title: 'Seguros',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <h2>Seguros da Frota</h2>
+  <a href="/admin/seguros/novo" class="btn btn-primary btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Novo Seguro
+  </a>
+</div>
+
+<div class="table-container">
+  <div class="filter-bar">
+    <span class="filter-label">Status:</span>
+    <select onchange="location='/admin/seguros?status='+this.value" class="filter-select">
+      <option value="">Todos</option>
+      <option value="ativo" <%= filtros.status === 'ativo' ? 'selected' : '' %>>Ativo</option>
+      <option value="vencido" <%= filtros.status === 'vencido' ? 'selected' : '' %>>Vencido</option>
+      <option value="cancelado" <%= filtros.status === 'cancelado' ? 'selected' : '' %>>Cancelado</option>
+      <option value="sinistrado" <%= filtros.status === 'sinistrado' ? 'selected' : '' %>>Sinistrado</option>
+    </select>
+    <a href="/admin/seguros" class="btn btn-outline btn-sm ml-auto">Limpar</a>
+  </div>
+
+  <% if (seguros.length === 0) { %>
+    <div class="empty-state"><div class="empty-text">Nenhum seguro cadastrado</div></div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Veículo</th>
+            <th>Seguradora</th>
+            <th>Apólice</th>
+            <th>Cobertura</th>
+            <th>Valor</th>
+            <th>Vigência</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% seguros.forEach(s => { %>
+          <tr>
+            <td><strong><%= s.veiculo_modelo %></strong><br><small class="text-muted"><%= s.veiculo_placa %></small></td>
+            <td><%= s.seguradora %></td>
+            <td><%= s.apolice %></td>
+            <td><span class="badge badge-info"><%= s.tipo_cobertura %></span></td>
+            <td>R$ <%= parseFloat(s.valor_seguro).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></td>
+            <td><%= new Date(s.data_inicio).toLocaleDateString('pt-BR') %> a <%= new Date(s.data_fim).toLocaleDateString('pt-BR') %></td>
+            <td>
+              <% if (s.status === 'ativo') { %><span class="badge badge-success">Ativo</span>
+              <% } else if (s.status === 'vencido') { %><span class="badge badge-warning">Vencido</span>
+              <% } else if (s.status === 'sinistrado') { %><span class="badge badge-danger">Sinistrado</span>
+              <% } else { %><span class="badge badge-secondary"><%= s.status %></span><% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/admin-layout-close') %>

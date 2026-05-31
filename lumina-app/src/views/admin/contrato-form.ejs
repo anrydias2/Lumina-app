@@ -1,0 +1,163 @@
+<%- include('../partials/admin-layout', {
+  title: contrato ? 'Editar Contrato' : 'Novo Contrato',
+  extra_css: '/css/admin-contratos.css?v=1'
+}) %>
+
+<div class="form-container">
+  <h2 class="mb-5"><%= contrato ? 'Editar Contrato' : 'Novo Contrato' %></h2>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="error-msg"><%= error %></div>
+  <% } %>
+
+  <form method="POST" action="<%= contrato ? '/admin/contratos/' + contrato.id + '/editar' : '/admin/contratos/novo' %>">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Cliente *</label>
+        <select name="cliente_id" required>
+          <option value="">Selecione o cliente...</option>
+          <% clientes.forEach(c => { %>
+            <option value="<%= c.id %>" <%= contrato && contrato.cliente_id == c.id ? 'selected' : '' %>><%= c.nome %> — <%= c.cpf || '' %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Veículo *</label>
+        <select name="veiculo_id" required>
+          <option value="">Selecione o veículo...</option>
+          <% veiculos.forEach(v => { %>
+            <option value="<%= v.id %>" <%= contrato && contrato.veiculo_id == v.id ? 'selected' : '' %>><%= v.modelo %> — <%= v.placa %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Categoria do Contrato *</label>
+        <select name="contrato_categoria" id="contratoCategoria" required onchange="updateContractValues()">
+          <option value="">Selecione...</option>
+          <option value="locacao_padrao" <%= contrato && contrato.contrato_modelo && contrato.contrato_modelo.startsWith('locacao_padrao') ? 'selected' : '' %>>🏠 Locação Padrão</option>
+          <option value="locacao_compra" <%= contrato && contrato.contrato_modelo && contrato.contrato_modelo.startsWith('locacao_compra') ? 'selected' : '' %>>🔑 Locação + Compra</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tipo de Garantia *</label>
+        <select name="contrato_garantia" id="contratoGarantia" required onchange="updateContractValues()">
+          <option value="">Selecione a categoria primeiro...</option>
+          <option value="fiador" <%= contrato && contrato.contrato_modelo && contrato.contrato_modelo.includes('fiador') ? 'selected' : '' %>>🤝 Fiador</option>
+          <option value="avalista" <%= contrato && contrato.contrato_modelo && contrato.contrato_modelo.includes('avalista') ? 'selected' : '' %>>📋 Avalista</option>
+          <option value="sem_garantia" <%= contrato && contrato.contrato_modelo && contrato.contrato_modelo.includes('sem_garantia') ? 'selected' : '' %>>🔓 Sem Garantia</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Data de Início *</label>
+        <input type="date" name="data_inicio" required value="<%= contrato ? contrato.data_inicio : '' %>">
+      </div>
+      <div class="form-group">
+        <label>Data de Término Prevista *</label>
+        <input type="date" name="data_fim_prevista" required value="<%= contrato ? contrato.data_fim_prevista : '' %>">
+      </div>
+      <div class="form-group">
+        <label>Valor Semanal (R$) *</label>
+        <input type="number" name="valor_semanal" required min="0" step="0.01" placeholder="Ex: 1290.00" value="<%= contrato ? contrato.valor_semanal : '' %>">
+      </div>
+      <div class="form-group">
+        <label>Caução (R$)</label>
+        <input type="number" name="caucao" min="0" step="0.01" placeholder="Ex: 3000.00" value="<%= contrato ? contrato.caucao : '' %>">
+      </div>
+      <% if (contrato) { %>
+        <div class="form-group">
+          <label>Caução Pago (R$)</label>
+          <input type="number" name="caucao_pago" min="0" step="0.01" placeholder="Ex: 2500.00" value="<%= contrato.caucao_pago || 0 %>">
+        </div>
+        <div class="form-group">
+          <label>KM Inicial</label>
+          <input type="number" name="km_inicial" min="0" placeholder="Ex: 50000" value="<%= contrato.km_inicial || 0 %>">
+        </div>
+        <div class="form-group">
+          <label>KM Atual</label>
+          <input type="number" name="km_atual" min="0" placeholder="Ex: 52000" value="<%= contrato.km_atual || 0 %>">
+        </div>
+        <div class="form-group">
+          <label>Status</label>
+          <select name="status">
+            <option value="ativa" <%= contrato.status === 'ativa' ? 'selected' : '' %>>Ativa</option>
+            <option value="encerrada" <%= contrato.status === 'encerrada' ? 'selected' : '' %>>Encerrada</option>
+            <option value="inadimplente" <%= contrato.status === 'inadimplente' ? 'selected' : '' %>>Inadimplente</option>
+            <option value="cancelada" <%= contrato.status === 'cancelada' ? 'selected' : '' %>>Cancelada</option>
+          </select>
+        </div>
+      <% } else { %>
+        <div class="form-group">
+          <label>KM Inicial do Veículo</label>
+          <input type="number" name="km_inicial" min="0" placeholder="Ex: 50000" value="0">
+        </div>
+      <% } %>
+      <div class="form-group full-width">
+        <label>Observações</label>
+        <textarea name="observacoes" rows="3" placeholder="Condições especiais, anotações..."><%= contrato ? contrato.observacoes || '' : '' %></textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><%= contrato ? 'Salvar Alterações' : 'Criar Contrato' %></button>
+      <a href="/admin/contratos" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<script>
+var contractValues = {};
+
+async function loadContractValues() {
+  try {
+    var resp = await fetch('/admin/api/contratos/categorias');
+    var data = await resp.json();
+    if (data.success && data.modelos) {
+      data.modelos.forEach(function(m) {
+        var key = m.categoria + '_' + m.garantia;
+        if (!contractValues[key]) contractValues[key] = {};
+        contractValues[key][m.veiculo_nome] = m;
+      });
+    }
+  } catch(e) { console.error('Erro ao carregar valores:', e); }
+}
+
+function updateContractValues() {
+  var cat = document.getElementById('contratoCategoria').value;
+  var gar = document.getElementById('contratoGarantia').value;
+  var veiculoSel = document.querySelector('select[name="veiculo_id"]');
+  var veiculoId = veiculoSel ? veiculoSel.value : null;
+  
+  if (!cat || !gar || !veiculoId) return;
+  
+  var key = cat + '_' + gar;
+  var veiculoOption = veiculoSel.options[veiculoSel.selectedIndex];
+  var veiculoNome = veiculoOption ? veiculoOption.text.split('—')[0].trim() : null;
+  
+  var vals = contractValues[key];
+  if (vals && veiculoNome) {
+    // Tentar encontrar por nome exato ou parcial
+    var match = vals[veiculoNome];
+    if (!match) {
+      Object.keys(vals).forEach(function(k) {
+        if (k.toLowerCase().includes(veiculoNome.toLowerCase()) || veiculoNome.toLowerCase().includes(k.toLowerCase())) {
+          match = vals[k];
+        }
+      });
+    }
+    if (match) {
+      var semanalInput = document.querySelector('input[name="valor_semanal"]');
+      var caucaoInput = document.querySelector('input[name="caucao"]');
+      if (semanalInput && !semanalInput.value) semanalInput.value = parseFloat(match.valor_semanal).toFixed(2);
+      if (caucaoInput && !caucaoInput.value) caucaoInput.value = parseFloat(match.caucao_inicial).toFixed(2);
+    }
+  }
+}
+
+// Carregar valores ao iniciar
+loadContractValues();
+
+// Quando mudar o veículo, atualizar valores
+document.querySelector('select[name="veiculo_id"]').addEventListener('change', updateContractValues);
+</script>
+
+<%- include('../partials/admin-layout-close') %>

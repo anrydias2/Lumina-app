@@ -1,0 +1,83 @@
+<%- include('../partials/admin-layout', {
+  title: 'Rastreio - ' + veiculo.modelo,
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-hero rastreio-veiculo-hero">
+  <div class="page-hero-inner">
+    <div class="page-hero-left">
+      <div class="stat-icon rastreio-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      </div>
+      <div>
+        <h2 class="text-white mb-0"><%= veiculo.modelo %> (<%= veiculo.placa %>)</h2>
+        <p class="text-muted-white mt-1"><%= veiculo.motorista_nome ? 'Motorista: '+veiculo.motorista_nome : 'Sem motorista' %><% if (rastreador) { %> • IMEI: <%= rastreador.imei %><% } %></p>
+      </div>
+    </div>
+    <div class="btn-group">
+      <a href="/admin/rastreio" class="btn btn-outline btn-outline-white"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg> Voltar</a>
+      <form method="POST" action="/admin/veiculos/<%= veiculo.id %>/bloquear" class="d-inline"><input type="hidden" name="motivo" value="Bloqueio via rastreamento"><button type="submit" class="btn btn-sm btn-danger"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 019.9-1"/></svg> Bloquear</button></form>
+      <form method="POST" action="/admin/veiculos/<%= veiculo.id %>/desbloquear" class="d-inline"><input type="hidden" name="motivo" value="Desbloqueio via rastreamento"><button type="submit" class="btn btn-sm btn-success"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> Desbloquear</button></form>
+    </div>
+  </div>
+</div>
+
+<div class="stats-grid mb-6">
+  <div class="stat-card"><div class="stat-icon <%= localizacao && localizacao.ignicao ? 'green' : 'red' %>"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div><div class="stat-info"><h3><%= localizacao && localizacao.ignicao ? 'Ligada' : 'Desligada' %></h3><p>Ignição</p></div></div>
+  <div class="stat-card"><div class="stat-icon blue"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><div class="stat-info"><h3><%= localizacao ? (localizacao.velocidade||0)+' km/h' : '—' %></h3><p>Velocidade</p></div></div>
+  <div class="stat-card"><div class="stat-icon orange"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div><div class="stat-info"><h3><%= localizacao ? (localizacao.sinal_gps||0)+'%' : '—' %></h3><p>Sinal GPS</p></div></div>
+  <div class="stat-card"><div class="stat-icon green"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div><div class="stat-info"><h3><%= localizacao ? (localizacao.bateria||0)+'%' : '—' %></h3><p>Bateria</p></div></div>
+</div>
+
+<div class="rastreio-detail-grid mb-6">
+  <div class="table-container mb-0">
+    <div class="table-header"><h2>Localização</h2></div>
+    <div class="map-placeholder map-placeholder-sm">
+      <% if (localizacao) { %>
+        <div class="map-pos-center">
+          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary mb-3"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <h3 class="mb-2">Última Posição Conhecida</h3>
+          <p class="text-mono text-primary mb-2"><%= localizacao.latitude %>, <%= localizacao.longitude %></p>
+          <p class="text-muted"><%= new Date(localizacao.data_hora).toLocaleString('pt-BR') %></p>
+          <% if (localizacao.odometro) { %><p class="text-muted mt-2">Odômetro: <%= parseFloat(localizacao.odometro).toLocaleString('pt-BR') %> km</p><% } %>
+          <a href="https://www.google.com/maps?q=<%= localizacao.latitude %>,<%= localizacao.longitude %>" target="_blank" class="btn btn-primary btn-sm mt-3">Ver no Google Maps</a>
+        </div>
+      <% } else { %>
+        <div class="map-empty-inner">
+          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted mb-3"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <p class="text-muted">Nenhuma localização recebida ainda.</p>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="rastreio-sidebar">
+    <div class="card mb-4">
+      <div class="card-header"><h3>Rastreador</h3></div>
+      <div class="card-body">
+        <% if (rastreador) { %>
+          <div class="info-row"><span class="label">IMEI</span><span class="value"><%= rastreador.imei %></span></div>
+          <div class="info-row"><span class="label">Modelo</span><span class="value"><%= rastreador.modelo || '—' %></span></div>
+          <div class="info-row"><span class="label">Operadora</span><span class="value"><%= rastreador.operadora || '—' %></span></div>
+          <div class="info-row"><span class="label">Status</span><span class="value"><span class="badge badge-success">Ativo</span></span></div>
+        <% } else { %><p class="text-muted text-center">Nenhum rastreador vinculado.</p><% } %>
+      </div>
+    </div>
+    <div class="card mb-4">
+      <div class="card-header"><h3>Cercas Virtuais</h3></div>
+      <div class="card-body">
+        <% if (cercas.length === 0) { %><p class="text-muted text-center">Nenhuma cerca configurada.</p><% } %>
+        <% cercas.forEach(c => { %><div class="cerca-item"><strong><%= c.nome %></strong><br><small class="text-muted"><%= c.raio_metros %>m de raio</small></div><% }) %>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Últimas Posições</h3></div>
+      <div class="card-body card-body-scroll">
+        <% if (historico.length === 0) { %><p class="text-muted text-center">Sem histórico.</p><% } %>
+        <% historico.slice(-10).reverse().forEach(h => { %><div class="pos-item"><div class="pos-item-row"><span><%= h.latitude %>, <%= h.longitude %></span><small class="text-muted-dark"><%= new Date(h.data_hora).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) %></small></div></div><% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/admin-layout-close')%>

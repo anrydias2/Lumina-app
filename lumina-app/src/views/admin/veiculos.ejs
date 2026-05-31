@@ -1,0 +1,133 @@
+<%- include('../partials/admin-layout', {
+  title: 'Frota de Veículos',
+  extra_css: '/css/admin-vehicles.css?v=2'
+}) %>
+
+<div class="fleet-header">
+  <h2>Frota de Veículos <small>(<%= veiculos.length %> veículos)</small></h2>
+  <a href="/admin/veiculos/novo" class="btn btn-primary btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Novo Veículo
+  </a>
+</div>
+
+<!-- Stats Cards -->
+<div class="fleet-stats">
+  <div class="fleet-stat-card">
+    <div class="fleet-stat-icon fleet-stat-icon--gray"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg></div>
+    <div class="fleet-stat-info"><div class="fleet-stat-value"><%= typeof stats !== 'undefined' ? stats.total : veiculos.length %></div><div class="fleet-stat-label">Total</div></div>
+  </div>
+  <div class="fleet-stat-card">
+    <div class="fleet-stat-icon fleet-stat-icon--green"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+    <div class="fleet-stat-info"><div class="fleet-stat-value fleet-stat-value--green"><%= typeof stats !== 'undefined' ? stats.disponiveis : 0 %></div><div class="fleet-stat-label">Disponíveis</div></div>
+  </div>
+  <div class="fleet-stat-card">
+    <div class="fleet-stat-icon fleet-stat-icon--blue"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div>
+    <div class="fleet-stat-info"><div class="fleet-stat-value fleet-stat-value--blue"><%= typeof stats !== 'undefined' ? stats.locados : 0 %></div><div class="fleet-stat-label">Locados</div></div>
+  </div>
+  <div class="fleet-stat-card">
+    <div class="fleet-stat-icon fleet-stat-icon--yellow"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z"/></svg></div>
+    <div class="fleet-stat-info"><div class="fleet-stat-value fleet-stat-value--yellow"><%= typeof stats !== 'undefined' ? stats.manutencao : 0 %></div><div class="fleet-stat-label">Manutenção</div></div>
+  </div>
+  <div class="fleet-stat-card">
+    <div class="fleet-stat-icon fleet-stat-icon--red"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 019.9-1"/></svg></div>
+    <div class="fleet-stat-info"><div class="fleet-stat-value fleet-stat-value--red"><%= typeof stats !== 'undefined' ? stats.bloqueados : 0 %></div><div class="fleet-stat-label">Bloqueados</div></div>
+  </div>
+</div>
+
+<!-- Filtros -->
+<div class="fleet-filters">
+  <span class="filter-label">Filtrar:</span>
+  <a href="/admin/veiculos" class="filter-chip <%= !filtro || filtro === 'todos' ? 'active' : '' %>">Todos</a>
+  <a href="/admin/veiculos?estado=disponivel" class="filter-chip <%= filtro === 'disponivel' ? 'active' : '' %>">Disponíveis</a>
+  <a href="/admin/veiculos?estado=locado" class="filter-chip <%= filtro === 'locado' ? 'active' : '' %>">Locados</a>
+  <a href="/admin/veiculos?estado=manutencao" class="filter-chip <%= filtro === 'manutencao' ? 'active' : '' %>">Manutenção</a>
+  <a href="/admin/veiculos?estado=bloqueado" class="filter-chip <%= filtro === 'bloqueado' ? 'active' : '' %>">Bloqueados</a>
+  <a href="/admin/veiculos?estado=reservado" class="filter-chip <%= filtro === 'reservado' ? 'active' : '' %>">Reservados</a>
+  <a href="/admin/veiculos?estado=sinistrado" class="filter-chip <%= filtro === 'sinistrado' ? 'active' : '' %>">Sinistrados</a>
+</div>
+
+<!-- Tabela -->
+<div class="table-container">
+  <% if (veiculos.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-text">Nenhum veículo cadastrado</div>
+      <p class="empty-sub"><a href="/admin/veiculos/novo">Cadastrar o primeiro veículo</a></p>
+    </div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="fleet-table">
+        <thead>
+          <tr>
+            <th>Veículo</th><th>Placa</th><th>Categoria</th><th>Motor</th><th>Câmbio</th><th>Status</th><th>Seguro</th><th>KM</th><th>Motorista</th><th>Contratos</th><th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% veiculos.forEach(v => { %>
+          <tr>
+            <td>
+              <div class="vehicle-cell">
+                <% if (v.foto_principal_url) { %>
+                  <img src="<%= v.foto_principal_url %>" alt="<%= v.modelo %>" class="vehicle-thumb">
+                <% } else { %>
+                  <div class="vehicle-thumb-placeholder"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg></div>
+                <% } %>
+                <div class="vehicle-info">
+                  <div class="vehicle-name"><%= v.marca ? v.marca + ' ' : '' %><%= v.modelo %></div>
+                  <div class="vehicle-plate"><%= v.ano || '' %></div>
+                </div>
+              </div>
+            </td>
+            <td><code class="plate-code"><%= v.placa %></code></td>
+            <td>
+              <% if (v.categoria_veiculo) { %><span class="badge badge-secondary badge-uppercase"><%= v.categoria_veiculo %></span><% } else { %><span class="text-muted">—</span><% } %>
+            </td>
+            <td><span class="text-body"><%= v.motorizacao || '—' %></span></td>
+            <td>
+              <% if (v.cambio === 'manual') { %><span class="badge badge-secondary badge-sm">Manual</span>
+              <% } else if (v.cambio === 'automatico') { %><span class="badge badge-info badge-sm">Automático</span>
+              <% } else { %><span class="text-muted">—</span><% } %>
+            </td>
+            <td>
+              <% if (v.estado === 'disponivel') { %><span class="status-badge status-disponivel"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Disponível</span>
+              <% } else if (v.estado === 'locado') { %><span class="status-badge status-locado"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg> Locado</span>
+              <% } else if (v.estado === 'manutencao') { %><span class="status-badge status-manutencao"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z"/></svg> Manutenção</span>
+              <% } else if (v.estado === 'bloqueado') { %><span class="status-badge status-bloqueado"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 019.9-1"/></svg> Bloqueado</span>
+              <% } else if (v.estado === 'sinistrado') { %><span class="status-badge status-sinistrado"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg> Sinistrado</span>
+              <% } else if (v.estado === 'reservado') { %><span class="status-badge status-reservado"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg> Reservado</span>
+              <% } else { %><span class="badge badge-secondary"><%= v.estado %></span><% } %>
+            </td>
+            <td>
+              <% if (v.status_seguro === 'pago') { %><span class="ins-badge ins-pago"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75L11.25 15 15 9.75"/></svg> Pago</span>
+              <% } else if (v.status_seguro === 'vencido') { %><span class="ins-badge ins-vencido"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg> Vencido</span>
+              <% } else { %><span class="ins-badge ins-pendente"><svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Pendente</span><% } %>
+            </td>
+            <td><span class="km-display"><%= v.km_rodado ? parseInt(v.km_rodado).toLocaleString('pt-BR') + ' km' : '—' %></span></td>
+            <td><%= v.motorista_nome || '—' %></td>
+            <td>
+              <% if (v.modelos_contrato_count > 0) { %>
+                <a href="/admin/contratos/categorias" class="badge badge-info"><%= v.modelos_contrato_count %> modelos</a>
+              <% } else { %>
+                <span class="text-muted">—</span>
+              <% } %>
+            </td>
+            <td class="text-right">
+              <div class="fleet-actions">
+                <a href="/admin/veiculos/<%= v.id %>/editar" class="btn btn-outline btn-sm" title="Editar"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></a>
+                <% if (v.estado === 'disponivel') { %>
+                  <form method="POST" action="/admin/veiculos/<%= v.id %>/bloquear" class="d-inline"><button type="submit" class="btn-icon btn-warning" title="Bloquear"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 019.9-1"/></svg></button></form>
+                <% } else if (v.estado === 'bloqueado') { %>
+                  <form method="POST" action="/admin/veiculos/<%= v.id %>/liberar" class="d-inline"><button type="submit" class="btn-icon btn-success" title="Liberar"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></button></form>
+                <% } %>
+                <form method="POST" action="/admin/veiculos/<%= v.id %>/excluir" class="d-inline" onsubmit="return confirm('Tem certeza que deseja remover este veículo?')"><button type="submit" class="btn-icon btn-danger" title="Remover"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></form>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/admin-layout-close') %>

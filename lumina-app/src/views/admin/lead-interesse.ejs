@@ -1,0 +1,593 @@
+<%- include('../partials/admin-layout', { title: 'Cadastrar Lead', extra_css: '/css/public-pages.css?v=2' }) %>
+
+<style>
+.wizard-container { max-width: 800px; margin: 0 auto; }
+.wizard-header { text-align: center; margin-bottom: 32px; }
+.wizard-header h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: 8px; }
+.wizard-header p { color: var(--color-muted); }
+.veiculo-badge { display: inline-block; background: var(--primary); color: #fff; padding: 6px 16px; border-radius: 20px; font-weight: 600; margin-top: 12px; font-size: 0.9rem; }
+.wizard-progress { height: 4px; background: var(--gray-200); border-radius: 2px; margin-bottom: 24px; overflow: hidden; }
+.wizard-progress-bar { height: 100%; background: var(--primary); transition: width 0.3s; border-radius: 2px; }
+.wizard-steps { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 32px; }
+.wizard-step-dot { width: 36px; height: 36px; border-radius: 50%; background: var(--gray-200); color: var(--color-muted); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; transition: all 0.3s; position: relative; }
+.wizard-step-dot.active { background: var(--primary); color: #fff; }
+.wizard-step-dot.done { background: var(--color-success); color: #fff; }
+.wizard-step-line { width: 40px; height: 2px; background: var(--gray-200); }
+.wizard-step-line.done { background: var(--color-success); }
+.step-label { position: absolute; bottom: -20px; font-size: 0.7rem; color: var(--color-muted); font-weight: 400; white-space: nowrap; }
+.wizard-step-content { display: none; }
+.wizard-step-content.active { display: block; }
+.step-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+.step-desc { color: var(--color-muted); margin-bottom: 20px; font-size: 0.9rem; }
+.wizard-section { margin-bottom: 24px; }
+.wizard-section-title { font-weight: 600; font-size: 0.95rem; margin-bottom: 12px; color: var(--gray-700); }
+.wizard-nav { display: flex; justify-content: space-between; margin-top: 24px; }
+.upload-box { border: 2px dashed var(--color-border); border-radius: var(--radius); padding: 20px; transition: all var(--transition); }
+.upload-box:hover { border-color: var(--primary); }
+.upload-box-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+.upload-icon { font-size: 1.5rem; flex-shrink: 0; }
+.upload-box-header strong { display: block; font-size: 0.9rem; }
+.upload-box-header small { display: block; color: var(--color-muted); font-size: 0.8rem; }
+.upload-box input[type="file"] { display: block; }
+.upload-preview { display: none; align-items: center; gap: 8px; padding: 8px 12px; background: var(--gray-100); border-radius: var(--radius-sm); margin-top: 12px; }
+.upload-preview.active { display: flex; }
+.upload-preview .file-name { flex: 1; font-size: 0.85rem; }
+.upload-preview button { background: none; border: none; color: var(--gray-400); cursor: pointer; padding: 4px 8px; border-radius: var(--radius-sm); }
+.upload-preview button:hover { background: var(--danger-bg); color: var(--danger); }
+.upload-loading { display: none; align-items: center; justify-content: center; gap: 10px; padding: 16px; }
+.upload-loading.active { display: flex; }
+.upload-loading .spinner { width: 20px; height: 20px; border: 2px solid var(--gray-200); border-top-color: var(--primary); border-radius: 50%; animation: lf-spin 0.8s linear infinite; }
+@keyframes lf-spin { to { transform: rotate(360deg); } }
+.extracted-data { display: none; padding: 16px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius); margin-top: 12px; }
+.extracted-data.active { display: block; }
+.extracted-title { font-weight: 700; font-size: 0.85rem; color: #166534; margin-bottom: 10px; }
+.extracted-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.extracted-field { background: #fff; padding: 8px 12px; border-radius: var(--radius-sm); }
+.extracted-label { font-size: 0.7rem; color: var(--color-muted); display: block; }
+.extracted-value { font-weight: 600; font-size: 0.85rem; }
+.review-section { margin-bottom: 20px; }
+.review-section h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 8px; display: flex; justify-content: space-between; }
+.edit-link { font-size: 0.8rem; color: var(--primary); font-weight: 400; text-decoration: none; }
+.review-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.review-item { padding: 8px 12px; background: var(--gray-100); border-radius: var(--radius-sm); }
+.review-item .label { font-size: 0.7rem; color: var(--color-muted); display: block; }
+.review-item .value { font-weight: 600; font-size: 0.85rem; }
+.wizard-success { text-align: center; padding: 40px; }
+.success-icon { font-size: 3rem; margin-bottom: 16px; }
+.wizard-success h3 { font-size: 1.2rem; margin-bottom: 8px; }
+.wizard-success p { color: var(--color-muted); margin-bottom: 20px; }
+.required { color: var(--danger); }
+.field-error { border-color: var(--danger) !important; }
+.alert-error { padding: 12px 16px; background: var(--danger-bg); border: 1px solid #fecaca; border-radius: var(--radius); color: var(--danger); margin-bottom: 20px; font-size: 0.9rem; }
+
+/* Contrato preview */
+.contrato-preview-box { border: 1px solid var(--color-border); border-radius: var(--radius); margin-top: 16px; overflow: hidden; }
+.contrato-preview-header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--gray-100); border-bottom: 1px solid var(--color-border); font-weight: 600; }
+.contrato-preview-icon { font-size: 1.2rem; }
+.contrato-preview-content { padding: 16px; max-height: 300px; overflow-y: auto; font-size: 0.85rem; color: var(--color-muted); background: #fff; }
+
+/* Review vehicle card */
+.review-vehicle-card { display: flex; align-items: center; gap: 16px; padding: 16px; background: var(--gray-100); border-radius: var(--radius); border: 1px solid var(--color-border); }
+.review-vehicle-photo { width: 80px; height: 60px; border-radius: var(--radius-sm); background: var(--gray-200); display: flex; align-items: center; justify-content: center; font-size: 2rem; flex-shrink: 0; overflow: hidden; }
+.review-vehicle-info { display: flex; flex-direction: column; gap: 2px; }
+.review-vehicle-name { font-weight: 700; font-size: 1rem; }
+.review-vehicle-plate { font-size: 0.85rem; color: var(--color-muted); }
+.review-vehicle-price { font-size: 0.9rem; color: var(--color-success); font-weight: 600; }
+
+/* Upload card locked/unlocked states */
+.upload-box { transition: all var(--transition); }
+.upload-box.upload-locked { opacity: 0.5; pointer-events: none; background: var(--gray-100); border-color: var(--gray-200); }
+.upload-box.upload-locked .upload-box-header { color: var(--color-muted); }
+.upload-box.upload-locked .upload-icon { filter: grayscale(1); }
+.upload-unlock-msg { display: none; align-items: center; gap: 6px; padding: 8px 12px; background: #fefce8; border: 1px solid #fde68a; border-radius: var(--radius-sm); margin-bottom: 12px; font-size: 0.8rem; color: #92400e; }
+.upload-box.upload-locked .upload-unlock-msg { display: flex; }
+.upload-box.upload-unlocked { opacity: 1; pointer-events: auto; }
+.upload-box.upload-success { border-color: var(--color-success); background: #f0fdf4; }
+.upload-box.upload-success .upload-box-header { color: #166534; }
+.upload-success-badge { display: none; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--color-success); font-weight: 600; margin-left: auto; }
+.upload-box.upload-success .upload-success-badge { display: flex; }
+</style>
+
+<div class="wizard-container">
+  <div class="wizard-header">
+    <h1>Novo Lead</h1>
+    <p>Preencha os dados do cliente para cadastrar um novo lead diretamente no sistema.</p>
+    <% if (veiculo) { %>
+      <div class="veiculo-badge"><%= veiculo.marca ? veiculo.marca + ' ' : '' %><%= veiculo.modelo %></div>
+    <% } %>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div class="wizard-success">
+      <div class="success-icon">✅</div>
+      <h3>Lead cadastrado com sucesso!</h3>
+      <p>O lead foi registrado e aparecerá na lista de leads para análise.</p>
+      <a href="/admin/leads" class="btn btn-primary">Voltar para Leads</a>
+    </div>
+  <% } else { %>
+
+  <div class="wizard-progress">
+    <div class="wizard-progress-bar" id="progressBar"></div>
+  </div>
+
+  <div class="wizard-steps">
+    <div class="wizard-step-dot active" id="stepDot1">1<span class="step-label">Veículo</span></div>
+    <div class="wizard-step-line" id="stepLine1"></div>
+    <div class="wizard-step-dot" id="stepDot2">2<span class="step-label">Dados</span></div>
+    <div class="wizard-step-line" id="stepLine2"></div>
+    <div class="wizard-step-dot" id="stepDot3">3<span class="step-label">Docs</span></div>
+    <div class="wizard-step-line" id="stepLine3"></div>
+    <div class="wizard-step-dot" id="stepDot4">4<span class="step-label">Contrato</span></div>
+    <div class="wizard-step-line" id="stepLine4"></div>
+    <div class="wizard-step-dot" id="stepDot5">5<span class="step-label">Revisão</span></div>
+  </div>
+
+  <form method="POST" action="/leads/criar" enctype="multipart/form-data" id="wizardForm">
+    <input type="hidden" name="veiculo_id" id="formVeiculoId" value="<%= veiculo ? veiculo.id : '' %>">
+
+    <!-- ETAPA 1: Seleção de Veículo -->
+    <div class="wizard-step-content active" id="stepContent1">
+      <div class="step-title">Selecionar Veículo</div>
+      <div class="step-desc">Escolha o veículo que o cliente deseja locar.</div>
+      <% if (veiculos && veiculos.length > 0) { %>
+      <div class="form-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
+        <% veiculos.forEach(v => { %>
+        <label class="lf-vehicle-card" style="border:2px solid var(--color-border);border-radius:var(--radius);padding:16px;cursor:pointer;text-align:center;transition:all var(--transition);">
+          <input type="radio" name="veiculo_id_radio" value="<%= v.id %>" class="lf-vehicle-input" style="position:absolute;opacity:0;" onchange="selectVeiculo(this)">
+          <% if (v.foto_url) { %>
+            <img src="<%= v.foto_url %>" alt="<%= v.modelo %>" style="width:100%;height:100px;object-fit:cover;border-radius:var(--radius-sm);margin-bottom:8px;">
+          <% } else { %>
+            <div class="lf-vehicle-photo-placeholder" style="width:100%;height:100px;display:flex;align-items:center;justify-content:center;background:var(--gray-100);border-radius:var(--radius-sm);margin-bottom:8px;color:var(--gray-400);font-size:2rem;">
+              🚗
+            </div>
+          <% } %>
+          <div class="lf-vehicle-name" style="font-weight:600;font-size:0.9rem;"><%= v.marca ? v.marca + ' ' : '' %><%= v.modelo %></div>
+          <div class="lf-vehicle-plate" style="font-size:0.8rem;color:var(--color-muted);"><%= v.placa %></div>
+          <div class="lf-vehicle-price" style="font-size:0.85rem;color:var(--color-success);font-weight:600;">R$ <%= parseFloat(v.valor_semanal).toLocaleString('pt-BR',{minimumFractionDigits:2}) %>/sem</div>
+        </label>
+        <% }) %>
+      </div>
+      <% } else { %>
+        <div class="lf-empty" style="text-align:center;padding:40px;color:var(--color-muted);">
+          Nenhum veículo disponível para locação no momento.
+        </div>
+      <% } %>
+      <div class="wizard-nav"><div></div><button type="button" class="btn btn-primary" onclick="nextStep(2)">Próximo →</button></div>
+    </div>
+
+    <!-- ETAPA 2: Dados Pessoais -->
+    <div class="wizard-step-content" id="stepContent2">
+      <div class="step-title">Dados Pessoais</div>
+      <div class="step-desc">Preencha as informações básicas do cliente.</div>
+      <div class="form-grid">
+        <div class="form-group"><label>Nome Completo <span class="required">*</span></label><input type="text" name="nome" id="inputNome" required placeholder="Nome completo" value="<%= typeof formData !== 'undefined' ? formData.nome : '' %>"></div>
+        <div class="form-group"><label>CPF <span class="required">*</span></label><input type="text" name="cpf" id="inputCpf" required placeholder="000.000.000-00" maxlength="14" value="<%= typeof formData !== 'undefined' ? formData.cpf : '' %>"></div>
+        <div class="form-group"><label>E-mail <span class="required">*</span></label><input type="email" name="email" id="inputEmail" required placeholder="seu@email.com" value="<%= typeof formData !== 'undefined' ? formData.email : '' %>"></div>
+        <div class="form-group"><label>WhatsApp <span class="required">*</span></label><input type="tel" name="whatsapp" id="inputWhatsapp" required placeholder="(21) 99999-9999" value="<%= typeof formData !== 'undefined' ? formData.whatsapp : '' %>"></div>
+        <div class="form-group"><label>Telefone</label><input type="tel" name="telefone" placeholder="(21) 99999-9999" value="<%= typeof formData !== 'undefined' ? formData.telefone : '' %>"></div>
+        <div class="form-group"><label>Estado Civil</label><select name="estado_civil" id="inputEstadoCivil"><option value="">Selecione...</option><option value="solteiro">Solteiro(a)</option><option value="casado">Casado(a)</option><option value="divorciado">Divorciado(a)</option><option value="viuvo">Viúvo(a)</option><option value="uniao_estavel">União Estável</option></select></div>
+      </div>
+      <div class="wizard-nav"><button type="button" class="btn btn-outline" onclick="prevStep(1)">← Voltar</button><button type="button" class="btn btn-primary" onclick="nextStep(3)">Próximo →</button></div>
+    </div>
+
+    <!-- ETAPA 3: Documentos -->
+    <div class="wizard-step-content" id="stepContent3">
+      <div class="step-title">Documentos</div>
+      <div class="step-desc">Envie o PDF da CNH e o comprovante de residência. Os dados serão extraídos automaticamente via IA.</div>
+
+      <div class="upload-box upload-unlocked" id="cnh-upload-box">
+        <div class="upload-box-header"><span class="upload-icon">🪪</span><div><strong>CNH Digital (PDF) <span class="required">*</span></strong><small>Envie o PDF da CNH digital — dados serão preenchidos automaticamente</small></div><span class="upload-success-badge">✅ Concluído</span></div>
+        <div class="upload-unlock-msg">📄 Envie a CNH para desbloquear o próximo passo</div>
+        <input type="file" name="cnh_pdf" id="cnh_pdf" accept=".pdf" onchange="handleFileUpload(this, 'cnh')">
+        <div class="upload-preview" id="cnh-preview"><span>📄</span><span class="file-name" id="cnh-filename"></span><button type="button" onclick="removeFile('cnh')">✕</button></div>
+        <div class="upload-loading" id="cnh-loading"><div class="spinner"></div><span>Analisando CNH com IA...</span></div>
+        <div class="extracted-data" id="cnh-extracted">
+          <div class="extracted-title">✅ Dados extraídos automaticamente:</div>
+          <div class="extracted-fields">
+            <div class="extracted-field"><span class="extracted-label">Nome</span><span class="extracted-value" id="cnh-nome"></span></div>
+            <div class="extracted-field"><span class="extracted-label">CPF</span><span class="extracted-value" id="cnh-cpf"></span></div>
+            <div class="extracted-field"><span class="extracted-label">RG</span><span class="extracted-value" id="cnh-rg"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Nascimento</span><span class="extracted-value" id="cnh-nascimento"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Mãe</span><span class="extracted-value" id="cnh-mae"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Pai</span><span class="extracted-value" id="cnh-pai"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Categoria</span><span class="extracted-value" id="cnh-categoria"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Registro</span><span class="extracted-value" id="cnh-registro"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Validade</span><span class="extracted-value" id="cnh-validade"></span></div>
+            <div class="extracted-field"><span class="extracted-label">1ª Habilitação</span><span class="extracted-value" id="cnh-primeira"></span></div>
+          </div>
+          <!-- Hidden fields para submissão -->
+          <input type="hidden" name="cnh_extraida_nome" id="hidden-cnh-nome">
+          <input type="hidden" name="cnh_extraida_cpf" id="hidden-cnh-cpf">
+          <input type="hidden" name="cnh_extraida_rg" id="hidden-cnh-rg">
+          <input type="hidden" name="cnh_extraida_orgao" id="hidden-cnh-orgao">
+          <input type="hidden" name="cnh_extraida_uf" id="hidden-cnh-uf">
+          <input type="hidden" name="cnh_extraida_nascimento" id="hidden-cnh-nascimento">
+          <input type="hidden" name="cnh_extraida_mae" id="hidden-cnh-mae">
+          <input type="hidden" name="cnh_extraida_pai" id="hidden-cnh-pai">
+          <input type="hidden" name="cnh_extraida_registro" id="hidden-cnh-registro">
+          <input type="hidden" name="cnh_extraida_categoria" id="hidden-cnh-categoria">
+          <input type="hidden" name="cnh_extraida_validade" id="hidden-cnh-validade">
+          <input type="hidden" name="cnh_extraida_primeira" id="hidden-cnh-primeira">
+          <input type="hidden" name="cnh_extraida_emissao" id="hidden-cnh-emissao">
+        </div>
+      </div>
+
+      <div class="upload-box upload-locked" id="residencia-upload-box" style="margin-top:16px;">
+        <div class="upload-box-header"><span class="upload-icon">🏠</span><div><strong>Comprovante de Residência <span class="required">*</span></strong><small>Conta de luz, água, telefone ou gás — PDF ou imagem</small></div><span class="upload-success-badge">✅ Concluído</span></div>
+        <div class="upload-unlock-msg">🔒 Envie a <strong>CNH</strong> acima para desbloquear este campo</div>
+        <input type="file" name="comprovante_residencia" id="comprovante_residencia" accept=".pdf,image/*" onchange="handleFileUpload(this, 'residencia')" disabled>
+        <div class="upload-preview" id="residencia-preview"><span>📄</span><span class="file-name" id="residencia-filename"></span><button type="button" onclick="removeFile('residencia')">✕</button></div>
+        <div class="upload-loading" id="residencia-loading"><div class="spinner"></div><span>Analisando comprovante com IA...</span></div>
+        <div class="extracted-data" id="residencia-extracted">
+          <div class="extracted-title">✅ Endereço extraído automaticamente:</div>
+          <div class="extracted-fields">
+            <div class="extracted-field" style="grid-column:1/-1;"><span class="extracted-label">Endereço Completo</span><span class="extracted-value" id="residencia-endereco"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Logradouro</span><span class="extracted-value" id="residencia-logradouro"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Número</span><span class="extracted-value" id="residencia-numero"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Complemento</span><span class="extracted-value" id="residencia-complemento"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Bairro</span><span class="extracted-value" id="residencia-bairro"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Cidade</span><span class="extracted-value" id="residencia-cidade"></span></div>
+            <div class="extracted-field"><span class="extracted-label">Estado</span><span class="extracted-value" id="residencia-estado"></span></div>
+            <div class="extracted-field"><span class="extracted-label">CEP</span><span class="extracted-value" id="residencia-cep"></span></div>
+          </div>
+          <input type="hidden" name="endereco_completo" id="hidden-endereco">
+          <input type="hidden" name="endereco_logradouro" id="hidden-logradouro">
+          <input type="hidden" name="endereco_numero" id="hidden-numero">
+          <input type="hidden" name="endereco_complemento" id="hidden-complemento">
+          <input type="hidden" name="endereco_bairro" id="hidden-bairro">
+          <input type="hidden" name="endereco_cidade" id="hidden-cidade">
+          <input type="hidden" name="endereco_estado" id="hidden-estado">
+          <input type="hidden" name="endereco_cep" id="hidden-cep">
+        </div>
+      </div>
+
+      <!-- Upload Perfil Uber -->
+      <div class="upload-box upload-locked" id="uber-upload-box" style="margin-top:16px;">
+        <div class="upload-box-header"><span class="upload-icon">🚗</span><div><strong>Print Perfil na Uber <span class="required">*</span></strong><small>Imagem do perfil do motorista na plataforma Uber</small></div><span class="upload-success-badge">✅ Concluído</span></div>
+        <div class="upload-unlock-msg">🔒 Envie o <strong>Comprovante de Residência</strong> acima para desbloquear este campo</div>
+        <input type="file" name="print_uber" id="print_uber" accept="image/*" onchange="handleImageUpload(this, 'uber')" disabled>
+        <div class="upload-preview" id="uber-preview"><span>🖼️</span><span class="file-name" id="uber-filename"></span><button type="button" onclick="removeFile('uber')">✕</button></div>
+        <div class="upload-loading" id="uber-loading"><div class="spinner"></div><span>Enviando imagem...</span></div>
+        <div class="extracted-data" id="uber-extracted">
+          <div class="extracted-title">✅ Imagem recebida com sucesso</div>
+        </div>
+      </div>
+
+      <!-- Upload Score Serasa -->
+      <div class="upload-box upload-locked" id="serasa-upload-box" style="margin-top:16px;">
+        <div class="upload-box-header"><span class="upload-icon">📊</span><div><strong>Print Score no Serasa <span class="required">*</span></strong><small>Imagem do score de crédito do cliente no Serasa</small></div><span class="upload-success-badge">✅ Concluído</span></div>
+        <div class="upload-unlock-msg">🔒 Envie o <strong>Print Uber</strong> acima para desbloquear este campo</div>
+        <input type="file" name="print_serasa" id="print_serasa" accept="image/*" onchange="handleImageUpload(this, 'serasa')" disabled>
+        <div class="upload-preview" id="serasa-preview"><span>🖼️</span><span class="file-name" id="serasa-filename"></span><button type="button" onclick="removeFile('serasa')">✕</button></div>
+        <div class="upload-loading" id="serasa-loading"><div class="spinner"></div><span>Enviando imagem...</span></div>
+        <div class="extracted-data" id="serasa-extracted">
+          <div class="extracted-title">✅ Imagem recebida com sucesso</div>
+        </div>
+      </div>
+
+      <div class="wizard-nav"><button type="button" class="btn btn-outline" onclick="prevStep(2)">← Voltar</button><button type="button" class="btn btn-primary" onclick="nextStep(4)">Próximo →</button></div>
+    </div>
+
+    <!-- ETAPA 4: Modelo de Contrato -->
+    <div class="wizard-step-content" id="stepContent4">
+      <div class="step-title">Modelo de Contrato</div>
+      <div class="step-desc">Selecione o modelo de contrato que será utilizado para este lead.</div>
+      <div class="form-group">
+        <label>Modelo de Contrato <span class="required">*</span></label>
+        <select name="contrato_modelo_id" id="inputContratoModelo" required>
+          <option value="">Selecione um modelo...</option>
+          <% if (typeof modelosContrato !== 'undefined' && modelosContrato.length > 0) { %>
+            <% modelosContrato.forEach(function(m) { %>
+              <option value="<%= m.id %>" <%= m.padrao ? 'selected' : '' %>><%= m.nome %><%= m.padrao ? ' (Padrão)' : '' %></option>
+            <% }) %>
+          <% } %>
+        </select>
+      </div>
+      <div id="contrato-modelo-preview" class="contrato-preview-box" style="display:none;">
+        <div class="contrato-preview-header">
+          <span class="contrato-preview-icon">📄</span>
+          <span class="contrato-preview-name" id="contrato-preview-nome"></span>
+        </div>
+        <div class="contrato-preview-content" id="contrato-preview-content"></div>
+      </div>
+      <div class="wizard-nav"><button type="button" class="btn btn-outline" onclick="prevStep(3)">← Voltar</button><button type="button" class="btn btn-primary" onclick="nextStep(5)">Próximo →</button></div>
+    </div>
+
+    <!-- ETAPA 5: Revisão -->
+    <div class="wizard-step-content" id="stepContent5">
+      <div class="step-title">Revisão e Confirmação</div>
+      <div class="step-desc">Revise todos os dados antes de cadastrar o lead.</div>
+      <div class="review-section">
+        <h4>Veículo Selecionado <a href="#" onclick="goToStep(1); return false;" class="edit-link">Editar</a></h4>
+        <div id="review-veiculo-card" class="review-vehicle-card">
+          <div class="review-vehicle-photo" id="review-veiculo-foto">🚗</div>
+          <div class="review-vehicle-info">
+            <div class="review-vehicle-name" id="review-veiculo-nome">—</div>
+            <div class="review-vehicle-plate" id="review-veiculo-placa">—</div>
+            <div class="review-vehicle-price" id="review-veiculo-valor">—</div>
+          </div>
+        </div>
+      </div>
+      <div class="review-section">
+        <h4>Dados Pessoais <a href="#" onclick="goToStep(2); return false;" class="edit-link">Editar</a></h4>
+        <div class="review-grid">
+          <div class="review-item"><span class="label">Nome</span><span class="value" id="review-nome">—</span></div>
+          <div class="review-item"><span class="label">CPF</span><span class="value" id="review-cpf">—</span></div>
+          <div class="review-item"><span class="label">E-mail</span><span class="value" id="review-email">—</span></div>
+          <div class="review-item"><span class="label">WhatsApp</span><span class="value" id="review-whatsapp">—</span></div>
+        </div>
+      </div>
+      <div class="review-section">
+        <h4>Documentos <a href="#" onclick="goToStep(3); return false;" class="edit-link">Editar</a></h4>
+        <div class="review-grid">
+          <div class="review-item"><span class="label">CNH</span><span class="value" id="review-cnh">—</span></div>
+          <div class="review-item"><span class="label">Comprovante</span><span class="value" id="review-residencia">—</span></div>
+          <div class="review-item"><span class="label">Print Uber</span><span class="value" id="review-uber">—</span></div>
+          <div class="review-item"><span class="label">Print Serasa</span><span class="value" id="review-serasa">—</span></div>
+        </div>
+      </div>
+      <div class="review-section">
+        <h4>Modelo de Contrato <a href="#" onclick="goToStep(4); return false;" class="edit-link">Editar</a></h4>
+        <div class="review-item"><span class="label">Modelo Selecionado</span><span class="value" id="review-contrato-modelo">—</span></div>
+      </div>
+      <div class="wizard-nav"><button type="button" class="btn btn-outline" onclick="prevStep(4)">← Voltar</button><button type="submit" class="btn btn-success">Cadastrar Lead</button></div>
+    </div>
+  </form>
+  <% } %>
+</div>
+
+<script>
+var currentStep = 1;
+var totalSteps = 5;
+
+function selectVeiculo(radio) {
+  document.getElementById('formVeiculoId').value = radio.value;
+  // Highlight selected
+  document.querySelectorAll('.lf-vehicle-card').forEach(function(el) {
+    el.style.borderColor = 'var(--color-border)';
+    el.style.background = '';
+  });
+  radio.closest('.lf-vehicle-card').style.borderColor = 'var(--primary)';
+  radio.closest('.lf-vehicle-card').style.background = 'rgba(0,200,83,0.04)';
+}
+
+function goToStep(n) {
+  document.querySelectorAll('.wizard-step-content').forEach(function(el) { el.classList.remove('active'); });
+  document.querySelectorAll('.wizard-step-dot').forEach(function(el) { el.classList.remove('active', 'done'); });
+  document.querySelectorAll('.wizard-step-line').forEach(function(el) { el.classList.remove('done'); });
+  document.getElementById('stepContent' + n).classList.add('active');
+  for (var i = 1; i <= totalSteps; i++) {
+    var dot = document.getElementById('stepDot' + i);
+    if (i < n) { dot.classList.add('done'); dot.innerHTML = '✓'; var line = document.getElementById('stepLine' + i); if (line) line.classList.add('done'); }
+    else if (i === n) { dot.classList.add('active'); dot.innerHTML = i; }
+    else { dot.innerHTML = i; }
+  }
+  document.getElementById('progressBar').style.width = (n / totalSteps * 100) + '%';
+  currentStep = n;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (n === 5) populateReview();
+}
+
+function nextStep(n) {
+  if (currentStep === 1) {
+    var vid = document.getElementById('formVeiculoId').value;
+    if (!vid) { alert('Selecione um veículo.'); return; }
+  }
+  if (currentStep === 2) {
+    var nome = document.getElementById('inputNome').value.trim();
+    var cpf = document.getElementById('inputCpf').value.trim();
+    var email = document.getElementById('inputEmail').value.trim();
+    var whats = document.getElementById('inputWhatsapp').value.trim();
+    if (!nome || !cpf || !email || !whats) { alert('Preencha todos os campos obrigatórios.'); return; }
+  }
+  if (currentStep === 3) {
+    var cnhFile = document.getElementById('cnh_pdf').files[0];
+    var resFile = document.getElementById('comprovante_residencia').files[0];
+    var uberFile = document.getElementById('print_uber').files[0];
+    var serasaFile = document.getElementById('print_serasa').files[0];
+    if (!cnhFile || !resFile || !uberFile || !serasaFile) { alert('Envie todos os documentos obrigatórios.'); return; }
+  }
+  if (currentStep === 4) {
+    var modeloId = document.getElementById('inputContratoModelo').value;
+    if (!modeloId) { alert('Selecione um modelo de contrato.'); return; }
+  }
+  goToStep(n);
+}
+
+function prevStep(n) { goToStep(n); }
+
+function populateReview() {
+  document.getElementById('review-nome').textContent = document.getElementById('inputNome').value || '—';
+  document.getElementById('review-cpf').textContent = document.getElementById('inputCpf').value || '—';
+  document.getElementById('review-email').textContent = document.getElementById('inputEmail').value || '—';
+  document.getElementById('review-whatsapp').textContent = document.getElementById('inputWhatsapp').value || '—';
+  // Preencher card de veículo na revisão
+  var vid = document.getElementById('formVeiculoId').value;
+  if (vid) {
+    var card = document.querySelector('.lf-vehicle-card input[value="' + vid + '"]');
+    if (card) {
+      var vCard = card.closest('.lf-vehicle-card');
+      var nameEl = vCard.querySelector('.lf-vehicle-name');
+      var plateEl = vCard.querySelector('.lf-vehicle-plate');
+      var priceEl = vCard.querySelector('.lf-vehicle-price');
+      var photoEl = vCard.querySelector('img');
+      if (nameEl) document.getElementById('review-veiculo-nome').textContent = nameEl.textContent.trim();
+      if (plateEl) document.getElementById('review-veiculo-placa').textContent = plateEl.textContent.trim();
+      if (priceEl) document.getElementById('review-veiculo-valor').textContent = priceEl.textContent.trim();
+      if (photoEl) {
+        document.getElementById('review-veiculo-foto').innerHTML = '';
+        document.getElementById('review-veiculo-foto').style.backgroundImage = 'url(' + photoEl.src + ')';
+        document.getElementById('review-veiculo-foto').style.backgroundSize = 'cover';
+        document.getElementById('review-veiculo-foto').style.backgroundPosition = 'center';
+      }
+    }
+  }
+  var cnhFile = document.getElementById('cnh_pdf').files[0];
+  document.getElementById('review-cnh').textContent = cnhFile ? '✅ ' + cnhFile.name : '⚠️ Não enviado';
+  var resFile = document.getElementById('comprovante_residencia').files[0];
+  document.getElementById('review-residencia').textContent = resFile ? '✅ ' + resFile.name : '⚠️ Não enviado';
+  var uberFile = document.getElementById('print_uber').files[0];
+  document.getElementById('review-uber').textContent = uberFile ? '✅ ' + uberFile.name : '⚠️ Não enviado';
+  var serasaFile = document.getElementById('print_serasa').files[0];
+  document.getElementById('review-serasa').textContent = serasaFile ? '✅ ' + serasaFile.name : '⚠️ Não enviado';
+  // Modelo de contrato
+  var modeloSelect = document.getElementById('inputContratoModelo');
+  if (modeloSelect && modeloSelect.value) {
+    var modeloNome = modeloSelect.options[modeloSelect.selectedIndex].text;
+    document.getElementById('review-contrato-modelo').textContent = modeloNome;
+  } else {
+    document.getElementById('review-contrato-modelo').textContent = '⚠️ Não selecionado';
+  }
+}
+
+function handleFileUpload(input, type) {
+  var file = input.files[0]; if (!file) return;
+  document.getElementById(type + '-filename').textContent = file.name;
+  document.getElementById(type + '-preview').classList.add('active');
+  document.getElementById(type + '-loading').classList.add('active');
+  document.getElementById(type + '-extracted').classList.remove('active');
+
+  var formData = new FormData();
+  formData.append('document', file);
+
+  var endpoint = type === 'cnh' ? '/api/analisar-cnh' : '/api/analisar-residencia';
+  fetch(endpoint, { method: 'POST', body: formData })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    document.getElementById(type + '-loading').classList.remove('active');
+    if (data.success) {
+      if (type === 'cnh') {
+        fillCnhFields(data);
+      } else {
+        fillResidenciaFields(data);
+      }
+      document.getElementById(type + '-extracted').classList.add('active');
+      markUploadSuccess(type);
+      unlockNextUpload(type);
+    } else {
+      alert('Falha na extração: ' + (data.error || 'Erro desconhecido') + '. Preencha os campos manualmente.');
+    }
+  })
+  .catch(function(err) {
+    document.getElementById(type + '-loading').classList.remove('active');
+    alert('Erro de conexão. Tente novamente ou preencha manualmente.');
+    console.error(err);
+  });
+}
+
+// ===== UPLOAD SEQUENTIAL UNLOCK =====
+var uploadOrder = ['cnh', 'residencia', 'uber', 'serasa'];
+
+function markUploadSuccess(type) {
+  var box = document.getElementById(type + '-upload-box');
+  if (box) {
+    box.classList.remove('upload-unlocked');
+    box.classList.add('upload-success');
+  }
+}
+
+function unlockNextUpload(currentType) {
+  var idx = uploadOrder.indexOf(currentType);
+  if (idx === -1 || idx >= uploadOrder.length - 1) return;
+  var nextType = uploadOrder[idx + 1];
+  var nextBox = document.getElementById(nextType + '-upload-box');
+  var nextInput = document.getElementById(nextType === 'cnh' ? 'cnh_pdf' : nextType === 'residencia' ? 'comprovante_residencia' : nextType === 'uber' ? 'print_uber' : 'print_serasa');
+  if (nextBox) {
+    nextBox.classList.remove('upload-locked');
+    nextBox.classList.add('upload-unlocked');
+  }
+  if (nextInput) {
+    nextInput.disabled = false;
+  }
+  // Scroll to next card
+  setTimeout(function() {
+    nextBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 300);
+}
+
+function fillCnhFields(d) {
+  var map = {
+    'nome': 'cnh-nome', 'cpf': 'cnh-cpf', 'rg': 'cnh-rg',
+    'orgao_expeditor': 'cnh-orgao', 'uf_expeditor': 'cnh-uf',
+    'data_nascimento': 'cnh-nascimento', 'nome_mae': 'cnh-mae',
+    'nome_pai': 'cnh-pai', 'registro': 'cnh-registro',
+    'categoria': 'cnh-categoria', 'validade': 'cnh-validade',
+    'primeira_habilitacao': 'cnh-primeira', 'data_emissao': 'cnh-emissao'
+  };
+  for (var key in map) {
+    var el = document.getElementById(map[key]);
+    var hidden = document.getElementById('hidden-cnh-' + key.replace(/_/g, '-').replace('orgao-expeditor','orgao').replace('uf-expeditor','uf').replace('data-nascimento','nascimento').replace('nome-mae','mae').replace('nome-pai','pai').replace('primeira-habilitacao','primeira').replace('data-emissao','emissao'));
+    if (d[key] && el) { el.textContent = d[key]; el.closest('.extracted-field').style.display = ''; }
+    else if (el) { el.closest('.extracted-field').style.display = 'none'; }
+  }
+  // Preencher campos visíveis do formulário também
+  if (d.nome) document.getElementById('inputNome').value = d.nome;
+  if (d.cpf) document.getElementById('inputCpf').value = d.cpf;
+}
+
+function fillResidenciaFields(d) {
+  var map = {
+    'endereco_completo': 'residencia-endereco', 'logradouro': 'residencia-logradouro',
+    'numero': 'residencia-numero', 'complemento': 'residencia-complemento',
+    'bairro': 'residencia-bairro', 'cidade': 'residencia-cidade',
+    'estado': 'residencia-estado', 'cep': 'residencia-cep'
+  };
+  for (var key in map) {
+    var el = document.getElementById(map[key]);
+    if (d[key] && el) { el.textContent = d[key]; el.closest('.extracted-field').style.display = ''; }
+    else if (el) { el.closest('.extracted-field').style.display = 'none'; }
+  }
+}
+
+function handleImageUpload(input, type) {
+  var file = input.files[0]; if (!file) return;
+  if (!file.type.startsWith('image/')) { alert('Envie apenas imagens (JPG, PNG, etc).'); input.value = ''; return; }
+  document.getElementById(type + '-filename').textContent = file.name;
+  document.getElementById(type + '-preview').classList.add('active');
+  document.getElementById(type + '-loading').classList.add('active');
+
+  var formData = new FormData();
+  formData.append('image', file);
+  formData.append('type', type);
+
+  // Upload simples — salva no servidor
+  fetch('/api/upload-imagem', { method: 'POST', body: formData })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    document.getElementById(type + '-loading').classList.remove('active');
+    if (data.success) {
+      document.getElementById(type + '-extracted').classList.add('active');
+      document.getElementById(type + '-extracted').querySelector('.extracted-title').textContent = '✅ ' + file.name + ' enviado com sucesso';
+      markUploadSuccess(type);
+      unlockNextUpload(type);
+    } else {
+      document.getElementById(type + '-extracted').classList.add('active');
+      document.getElementById(type + '-extracted').style.borderColor = '#fecaca';
+      document.getElementById(type + '-extracted').style.background = '#fef2f2';
+      document.getElementById(type + '-extracted').querySelector('.extracted-title').textContent = '⚠️ Erro no upload — tente novamente';
+    }
+  })
+  .catch(function(err) {
+    document.getElementById(type + '-loading').classList.remove('active');
+    document.getElementById(type + '-extracted').classList.add('active');
+    document.getElementById(type + '-extracted').style.borderColor = '#fecaca';
+    document.getElementById(type + '-extracted').style.background = '#fef2f2';
+    document.getElementById(type + '-extracted').querySelector('.extracted-title').textContent = '⚠️ Erro de conexão';
+    console.error('[IMG]', err);
+  });
+}
+
+function removeFile(type) {
+  var fileId = type === 'cnh' ? 'cnh_pdf' : (type === 'residencia' ? 'comprovante_residencia' : (type === 'uber' ? 'print_uber' : 'print_serasa'));
+  document.getElementById(fileId).value = '';
+  document.getElementById(type + '-preview').classList.remove('active');
+  document.getElementById(type + '-extracted').classList.remove('active');
+  document.getElementById(type + '-loading').classList.remove('active');
+}
+</script>
+
+<%- include('../partials/admin-layout-close') %>

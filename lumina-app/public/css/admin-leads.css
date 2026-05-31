@@ -1,0 +1,239 @@
+/* ============================================================
+   LUMINA — Leads (admin/leads.ejs)
+   Design System 2.0 | Sem inline styles
+   ============================================================ */
+
+.ld { padding: 20px 30px 60px; max-width: 1200px; margin: 0 auto; }
+
+/* ---- SEARCH & FILTERS ---- */
+.ld-search-box {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.ld-search-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ld-search-header h3 {
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--color-heading);
+  margin: 0;
+}
+.ld-search-header small {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  font-weight: 400;
+}
+.ld-search-form {
+  padding: 16px 20px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ld-search-input {
+  flex: 1;
+  min-width: 200px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: var(--text-sm);
+  font-family: inherit;
+}
+.ld-search-input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-bg);
+}
+.ld-status-filters {
+  padding: 0 20px 16px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ld-status-label {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.ld-badge-count {
+  background: rgba(0,0,0,0.15);
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: var(--text-xs);
+  margin-left: 4px;
+}
+
+/* ---- BATCH ACTIONS ---- */
+.ld-batch {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+.ld-batch-bar {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 12px 16px;
+}
+.ld-batch-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.ld-batch-count {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.ld-batch-spacer { flex: 1; }
+
+/* ---- LEAD CARDS ---- */
+.ld-card {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.ld-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+}
+.ld-card-inner { padding: 16px; }
+.ld-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ld-card-checkbox {
+  margin-top: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primary);
+}
+.ld-card-name {
+  margin: 0 0 4px;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--color-heading);
+}
+.ld-card-name a {
+  text-decoration: none;
+  color: inherit;
+}
+.ld-card-contact {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.ld-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.ld-card-date {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.ld-vehicle-tag {
+  display: inline-block;
+  background: var(--color-primary-bg);
+  color: var(--color-primary);
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  margin: 8px 0;
+}
+.ld-cnh-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.ld-card-link {
+  margin-top: 8px;
+}
+.ld-card-link a {
+  font-size: var(--text-sm);
+  color: var(--color-primary);
+  text-decoration: none;
+}
+.ld-card-link a:hover { text-decoration: underline; }
+
+/* ---- EMPTY STATE ---- */
+.ld-empty {
+  padding: 48px;
+  text-align: center;
+  color: var(--color-muted);
+}
+.ld-empty-icon {
+  width: 64px; height: 64px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--color-surface);
+  border-radius: 50%;
+  margin: 0 auto 16px;
+  color: var(--color-muted);
+}
+.ld-empty-icon svg { width: 28px; height: 28px; }
+.ld-empty h3 {
+  color: var(--color-heading);
+  margin: 0 0 8px;
+}
+
+/* ---- PAGINATION ---- */
+.ld-pagination {
+  margin-top: 20px;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.ld-pag-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ld-pag-info {
+  text-align: center;
+  margin-top: 8px;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.ld-pag-ellipsis {
+  padding: 0 4px;
+  color: var(--color-muted);
+}
+
+/* ---- RESPONSIVE ---- */
+@media (max-width: 768px) {
+  .ld { padding: 16px; }
+  .ld-search-form { flex-direction: column; }
+  .ld-search-input { width: 100%; }
+  .ld-batch-bar { flex-direction: column; align-items: flex-start; }
+}
+
+/* ---- LEADS INLINE STYLE FIXES ---- */
+.ld-card-top-row { display: flex; align-items: flex-start; gap: 12px; }
+.ld-checkbox-label { margin-top: 2px; cursor: pointer; flex-shrink: 0; }
+.btn-disabled { opacity: 0.5; pointer-events: none; }

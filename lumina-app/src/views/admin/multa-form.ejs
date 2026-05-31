@@ -1,0 +1,61 @@
+<%- include('../partials/admin-layout', {
+  title: 'Nova Multa / Ocorrência',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="table-container form-container-sm">
+  <div class="table-header form-header-noborder">
+    <h2 class="form-title">Registrar Multa / Ocorrência</h2>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert-error form-error"><%= error %></div>
+  <% } %>
+
+  <form method="POST" action="/admin/multas/nova" class="form-body">
+    <div class="form-grid">
+      <div class="form-group full-width">
+        <label>Contrato (Locação Ativa) <span class="required">*</span></label>
+        <select name="locacao_id" required>
+          <option value="">Selecione o contrato...</option>
+          <% locacoes.forEach(l => { %><option value="<%= l.id %>" <%= multa && multa.locacao_id == l.id ? 'selected' : '' %>><%= l.cliente_nome %> — <%= l.veiculo_modelo %> (<%= l.veiculo_placa %>)</option><% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tipo <span class="required">*</span></label>
+        <select name="tipo" required>
+          <option value="">Selecione...</option>
+          <option value="transito" <%= multa && multa.tipo === 'transito' ? 'selected' : '' %>>Trânsito</option>
+          <option value="atraso" <%= multa && multa.tipo === 'atraso' ? 'selected' : '' %>>Atraso</option>
+          <option value="avaria" <%= multa && multa.tipo === 'avaria' ? 'selected' : '' %>>Avaria</option>
+          <option value="outro" <%= multa && multa.tipo === 'outro' ? 'selected' : '' %>>Outro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Valor (R$) <span class="required">*</span></label>
+        <input type="number" name="valor" required min="0" step="0.01" placeholder="Ex: 293.47" value="<%= multa ? multa.valor : '' %>">
+      </div>
+      <div class="form-group">
+        <label>Data da Ocorrência <span class="required">*</span></label>
+        <input type="date" name="data_ocorrencia" required value="<%= multa ? multa.data_ocorrencia : '' %>">
+      </div>
+      <div class="form-group">
+        <label>Data de Vencimento</label>
+        <input type="date" name="data_vencimento" value="<%= multa ? multa.data_vencimento : '' %>">
+      </div>
+      <div class="form-group full-width">
+        <label>Descrição <span class="required">*</span></label>
+        <textarea name="descricao" rows="4" required placeholder="Descreva a infração, avaria ou ocorrência em detalhes..."><%= multa ? multa.descricao : '' %></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Registrar Multa
+      </button>
+      <a href="/admin/multas" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<%- include('../partials/admin-layout-close') %>

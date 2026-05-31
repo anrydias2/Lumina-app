@@ -1,0 +1,118 @@
+<%- include('../partials/head', { title: 'Meu Veículo', extra_css: '/css/cliente-pages.css?v=1' }) %>
+<body>
+<%- include('../partials/cliente-sidebar') %>
+<div class="app-layout">
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburgerBtn">☰</button>
+        <h1>Meu Veículo</h1>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <% if (typeof locacoes !== 'undefined' && locacoes.length > 1) { %>
+      <%- include('../partials/locacao-seletor', { locacoes: typeof locacoes !== 'undefined' ? locacoes : [], locacaoIdSelecionado: typeof locacaoIdSelecionado !== 'undefined' ? locacaoIdSelecionado : null, basePath: '/cliente/veiculo' }) %>
+      <% } %>
+
+      <% if (!veiculo) { %>
+        <div class="card text-center">
+          <div class="empty-state">
+            <div class="empty-icon">🚗</div>
+            <h3 class="empty-text">Nenhum veículo alugado</h3>
+            <p class="text-muted">Você não possui locação ativa no momento.</p>
+          </div>
+        </div>
+      <% } { %>
+
+        <!-- Card principal do veículo -->
+        <div class="card mb-5">
+          <div class="card-body">
+            <div class="veiculo-hero">
+              <% if (veiculo.foto_principal_url) { %>
+                <img src="<%= veiculo.foto_principal_url %>" alt="<%= veiculo.modelo %>" class="veiculo-photo">
+              <% } else { %>
+                <div class="veiculo-photo veiculo-photo--placeholder">🚗</div>
+              <% } %>
+              <div class="veiculo-info">
+                <h2><%= veiculo.marca %> <%= veiculo.modelo %></h2>
+                <p class="text-muted"><%= veiculo.ano %> • <%= veiculo.cor %> • Placa: <strong><%= veiculo.placa %></strong></p>
+                <div class="veiculo-stats">
+                  <div class="stat-box">
+                    <div class="stat-label">KM Rodado</div>
+                    <div class="stat-value"><%= veiculo.km_rodado ? parseInt(veiculo.km_rodado).toLocaleString('pt-BR') : '0' %></div>
+                  </div>
+                  <% if (veiculo.motorizacao) { %>
+                  <div class="stat-box">
+                    <div class="stat-label">Motor</div>
+                    <div class="stat-value"><%= veiculo.motorizacao %></div>
+                  </div>
+                  <% } %>
+                  <% if (veiculo.cambio) { %>
+                  <div class="stat-box">
+                    <div class="stat-label">Câmbio</div>
+                    <div class="stat-value"><%= veiculo.cambio %></div>
+                  </div>
+                  <% } %>
+                  <% if (veiculo.autonomia) { %>
+                  <div class="stat-box">
+                    <div class="stat-label">Autonomia</div>
+                    <div class="stat-value"><%= veiculo.autonomia %> km</div>
+                  </div>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Especificações -->
+        <div class="cards-grid">
+          <div class="card">
+            <div class="card-header"><h4>Especificações</h4></div>
+            <div class="card-body">
+              <% if (veiculo.cavalos) { %><div class="info-row"><span class="info-row-label">Potência</span><span class="info-row-value"><%= veiculo.cavalos %> cv</span></div><% } %>
+              <% if (veiculo.torque) { %><div class="info-row"><span class="info-row-label">Torque</span><span class="info-row-value"><%= veiculo.torque %></span></div><% } %>
+              <% if (veiculo.porta_malas) { %><div class="info-row"><span class="info-row-label">Porta-malas</span><span class="info-row-value"><%= veiculo.porta_malas %> L</span></div><% } %>
+              <% if (veiculo.bateria) { %><div class="info-row"><span class="info-row-label">Bateria</span><span class="info-row-value"><%= veiculo.bateria %></span></div><% } %>
+              <% if (veiculo.categoria_veiculo) { %><div class="info-row"><span class="info-row-label">Categoria</span><span class="info-row-value"><%= veiculo.categoria_veiculo %></span></div><% } %>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h4>Manutenção</h4></div>
+            <div class="card-body">
+              <% if (manutencoes.length === 0) { %>
+                <p class="text-muted">Nenhuma manutenção programada.</p>
+              <% } else { %>
+                <% manutencoes.forEach(m => { %>
+                  <div class="manutencao-item">
+                    <strong><%= m.tipo %></strong>
+                    <small class="text-muted">Próxima: <%= m.km_proxima ? parseInt(m.km_proxima).toLocaleString('pt-BR') + ' km' : 'N/A' %></small>
+                  </div>
+                <% }) %>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <!-- Localização -->
+        <% if (localizacao) { %>
+        <div class="card mt-5">
+          <div class="card-header"><h4>Última Localização</h4></div>
+          <div class="card-body">
+            <p class="text-muted">
+              Lat: <%= localizacao.latitude %> • Lng: <%= localizacao.longitude %><br>
+              <%= new Date(localizacao.data_hora).toLocaleString('pt-BR') %>
+            </p>
+          </div>
+        </div>
+        <% } %>
+      <% } %>
+
+    </div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+</body>
+</html>

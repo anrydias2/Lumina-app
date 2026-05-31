@@ -1,0 +1,45 @@
+<%- include('../partials/admin-layout', {
+  title: modelo ? 'Editar Modelo' : 'Novo Modelo',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="mb-5">
+  <a href="/admin/contratos/modelos" class="btn btn-outline btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    Voltar para Modelos
+  </a>
+</div>
+
+<% if (typeof error !== 'undefined' && error) { %>
+  <div class="alert-error mb-5"><%= error %></div>
+<% } %>
+
+<div class="card">
+  <div class="card-header"><h2><%= modelo ? 'Editar Modelo' : 'Novo Modelo de Contrato' %></h2></div>
+  <div class="card-body">
+    <form method="POST" action="<%= modelo ? '/admin/contratos/modelos/'+modelo.id+'/editar' : '/admin/contratos/modelos/novo' %>">
+      <div class="form-group">
+        <label>Nome do Modelo <span class="required">*</span></label>
+        <input type="text" name="nome" required placeholder="Ex: Contrato Padrão de Locação" value="<%= modelo ? modelo.nome : '' %>">
+      </div>
+      <div class="form-group">
+        <label>Conteúdo do Contrato (HTML) <span class="required">*</span></label>
+        <textarea name="conteudo" rows="20" placeholder="Cole aqui o HTML do contrato..." class="textarea-mono"><%= modelo ? modelo.conteudo : defaultContent %></textarea>
+        <small class="text-muted">Use variáveis como {{cliente.nome}}, {{veiculo.modelo}}, {{locacao.valor_semanal}}, etc.</small>
+      </div>
+      <div class="form-group">
+        <label class="checkbox-label">
+          <input type="checkbox" name="padrao" value="1" <%= modelo && modelo.padrao ? 'checked' : '' %>>
+          <span>Definir como modelo padrão</span>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Salvar Modelo</button>
+        <a href="/admin/contratos/modelos" class="btn btn-outline">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<%- include('../partials/admin-layout-close') %>

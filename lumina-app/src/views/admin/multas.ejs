@@ -1,0 +1,97 @@
+<%- include('../partials/admin-layout', {
+  title: 'Multas e Ocorrências',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <h2>Multas e Ocorrências</h2>
+  <a href="/admin/multas/nova" class="btn btn-primary btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Nova Multa
+  </a>
+</div>
+
+<div class="table-container">
+  <div class="filter-bar">
+    <span class="filter-label">Status:</span>
+    <select onchange="location='/admin/multas?status='+this.value+'&tipo=<%= filtros.tipo %>'" class="filter-select">
+      <option value="">Todos</option>
+      <option value="pendente" <%= filtros.status === 'pendente' ? 'selected' : '' %>>Pendente</option>
+      <option value="pago" <%= filtros.status === 'pago' ? 'selected' : '' %>>Pago</option>
+      <option value="cancelado" <%= filtros.status === 'cancelado' ? 'selected' : '' %>>Cancelado</option>
+    </select>
+    <span class="filter-label ml-2">Tipo:</span>
+    <select onchange="location='/admin/multas?status=<%= filtros.status %>&tipo='+this.value" class="filter-select">
+      <option value="">Todos</option>
+      <option value="transito" <%= filtros.tipo === 'transito' ? 'selected' : '' %>>Trânsito</option>
+      <option value="atraso" <%= filtros.tipo === 'atraso' ? 'selected' : '' %>>Atraso</option>
+      <option value="avaria" <%= filtros.tipo === 'avaria' ? 'selected' : '' %>>Avaria</option>
+      <option value="outro" <%= filtros.tipo === 'outro' ? 'selected' : '' %>>Outro</option>
+    </select>
+    <a href="/admin/multas" class="btn btn-outline btn-sm ml-auto">Limpar</a>
+  </div>
+
+  <% if (multas.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-text">Nenhuma multa registrada</div>
+      <p class="empty-sub"><a href="/admin/multas/nova">Registrar a primeira</a></p>
+    </div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Veículo</th>
+            <th>Tipo</th>
+            <th>Descrição</th>
+            <th>Ocorrência</th>
+            <th>Vencimento</th>
+            <th>Valor</th>
+            <th>Status</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% multas.forEach(m => { %>
+          <tr>
+            <td><strong><%= m.cliente_nome %></strong><br><small class="text-muted"><%= m.cliente_cpf || '' %></small></td>
+            <td><%= m.veiculo_modelo %> — <%= m.veiculo_placa %></td>
+            <td>
+              <% const tipoM = {transito:'Trânsito',atraso:'Atraso',avaria:'Avaria',outro:'Outro'} %>
+              <span class="badge badge-<%= m.tipo === 'transito' ? 'danger' : m.tipo === 'atraso' ? 'warning' : m.tipo === 'avaria' ? 'danger' : 'secondary' %>"><%= tipoM[m.tipo] || m.tipo %></span>
+            </td>
+            <td><%= m.descricao.length > 50 ? m.descricao.substring(0,50) + '...' : m.descricao %></td>
+            <td><%= new Date(m.data_ocorrencia+'T12:00:00').toLocaleDateString('pt-BR') %></td>
+            <td><%= m.data_vencimento ? new Date(m.data_vencimento+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></td>
+            <td><strong class="text-danger">R$ <%= parseFloat(m.valor).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></strong></td>
+            <td>
+              <% if (m.status === 'pago') { %><span class="badge badge-success">Pago</span>
+              <% } else if (m.status === 'cancelado') { %><span class="badge badge-secondary">Cancelado</span>
+              <% } else { %><span class="badge badge-warning">Pendente</span><% } %>
+            </td>
+            <td class="text-right">
+              <div class="table-actions">
+                <% if (m.status === 'pendente') { %>
+                  <form method="POST" action="/admin/multas/<%= m.id %>/pagar" class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-success" title="Marcar como pago">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </button>
+                  </form>
+                  <form method="POST" action="/admin/multas/<%= m.id %>/cancelar" class="d-inline" onsubmit="return confirm('Cancelar esta multa?')">
+                    <button type="submit" class="btn btn-sm btn-outline" title="Cancelar">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                  </form>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/admin-layout-close') %>

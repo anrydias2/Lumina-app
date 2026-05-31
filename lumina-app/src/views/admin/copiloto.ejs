@@ -1,0 +1,142 @@
+<%- include('../partials/admin-layout', {
+  title: 'Copiloto IA',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<!-- Header -->
+<div class="page-hero copiloto-hero">
+  <div class="page-hero-inner">
+    <div class="page-hero-left">
+      <div class="stat-icon copiloto-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>
+      </div>
+      <div>
+        <h2 class="text-white mb-0">Copiloto Operacional</h2>
+        <p class="text-muted-white mt-1">Monitoramento inteligente e sugestões proativas</p>
+      </div>
+    </div>
+    <div class="btn-group">
+      <form method="POST" action="/admin/copiloto/analisar" class="d-inline">
+        <button type="submit" class="btn btn-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Executar Análise
+        </button>
+      </form>
+      <a href="/admin/copiloto" class="btn btn-outline btn-outline-white">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        Atualizar
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid mb-6">
+  <div class="stat-card"><div class="stat-icon red"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><div class="stat-info"><h3><%= stats.alertas %></h3><p>Alertas</p></div></div>
+  <div class="stat-card"><div class="stat-icon blue"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2v1"/><path d="M12 15a5 5 0 0 0-5-5 5 5 0 0 0 10 0"/></svg></div><div class="stat-info"><h3><%= stats.sugestoes %></h3><p>Sugestões</p></div></div>
+  <div class="stat-card"><div class="stat-icon green"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-info"><h3><%= stats.memoria_ativa %></h3><p>Memória</p></div></div>
+  <div class="stat-card"><div class="stat-icon orange"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div><div class="stat-info"><h3><%= stats.sugestoes_nao_lidas %></h3><p>Pendentes</p></div></div>
+</div>
+
+<!-- Sugestões e Alertas -->
+<div class="table-container mb-6">
+  <div class="table-header"><h2>Sugestões e Alertas</h2></div>
+  <div class="card-body-sm">
+    <% if (sugestoes.length === 0) { %>
+      <div class="empty-state">
+        <div class="mb-3">
+          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-success"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+        <h3 class="mb-2">Tudo em dia!</h3>
+        <p class="text-muted">Nenhuma sugestão ou alerta no momento. Execute uma análise para verificar o estado da operação.</p>
+      </div>
+    <% } %>
+    <% sugestoes.forEach(s => { %>
+      <div class="alert-card alert-card-<%= s.tipo === 'alerta' ? 'danger' : 'primary' %>">
+        <div class="alert-card-header">
+          <strong class="alert-card-title"><%= s.titulo %></strong>
+          <span class="badge badge-<%= s.tipo === 'alerta' ? 'danger' : 'info' %>"><%= s.tipo %></span>
+        </div>
+        <p class="alert-card-desc"><%= s.descricao %></p>
+        <% if (s.acao_sugerida) { %>
+          <div class="info-box">
+            <strong class="info-box-label">Ação sugerida:</strong>
+            <p class="info-box-text"><%= s.acao_sugerida %></p>
+          </div>
+        <% } %>
+        <div class="btn-group">
+          <form method="POST" action="/admin/copiloto/sugestao/<%= s.id %>/lida" class="d-inline">
+            <button type="submit" class="btn btn-sm btn-outline">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              Marcar como lida
+            </button>
+          </form>
+          <form method="POST" action="/admin/copiloto/sugestao/<%= s.id %>/aplicar" class="d-inline">
+            <button type="submit" class="btn btn-sm btn-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Aplicar
+            </button>
+          </form>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<!-- Memória Operacional -->
+<div class="table-container mb-6">
+  <div class="table-header"><h2>Memória Operacional</h2></div>
+  <div class="card-body-sm scroll-y">
+    <% if (memoria.length === 0) { %><div class="empty-state"><p class="text-muted">Nenhum registro de memória ainda.</p></div><% } %>
+    <% memoria.forEach(m => { %>
+      <div class="memory-item">
+        <div class="memory-item-header">
+          <strong class="memory-item-title"><%= m.titulo %></strong>
+          <span class="badge badge-<%= m.prioridade === 'critica' ? 'danger' : m.prioridade === 'alta' ? 'warning' : 'secondary' %> badge-sm"><%= m.prioridade %></span>
+        </div>
+        <p class="memory-item-desc"><%= m.descricao %></p>
+        <small class="text-muted-dark"><%= new Date(m.created_at).toLocaleDateString('pt-BR') %></small>
+      </div>
+    <% }) %>
+  </div>
+</div>
+
+<!-- Registrar Contexto -->
+<div class="table-container mb-0">
+  <div class="table-header"><h2>Registrar Contexto</h2></div>
+  <div class="card-body-sm">
+    <form method="POST" action="/admin/copiloto/memoria/registrar">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Tipo</label>
+          <select name="tipo" required>
+            <option value="contexto">Contexto</option>
+            <option value="decisao">Decisão</option>
+            <option value="padrao">Padrão</option>
+            <option value="historico">Histórico</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Título</label>
+          <input type="text" name="titulo" required placeholder="Ex: Decisão sobre cliente X">
+        </div>
+        <div class="form-group full-width">
+          <label>Descrição</label>
+          <textarea name="descricao" rows="3" placeholder="Detalhes do contexto..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Prioridade</label>
+          <select name="prioridade">
+            <option value="baixa">Baixa</option>
+            <option value="media" selected>Média</option>
+            <option value="alta">Alta</option>
+            <option value="critica">Crítica</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm btn-block mt-4">Registrar</button>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/admin-layout-close')%>

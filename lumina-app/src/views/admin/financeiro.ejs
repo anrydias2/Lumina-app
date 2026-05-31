@@ -1,0 +1,168 @@
+<%- include('../partials/admin-layout', {
+  title: 'Financeiro',
+  extra_css: '/css/admin-financeiro.css?v=2'
+}) %>
+
+<div class="fn-page">
+
+  <!-- Cards de Resumo -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon green">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <div class="stat-info">
+        <h3>R$ <%= resumo.totalRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></h3>
+        <p>Total Recebido</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon orange">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <div class="stat-info">
+        <h3>R$ <%= resumo.totalPendente.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></h3>
+        <p>Total Pendente</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+      </div>
+      <div class="stat-info">
+        <h3>R$ <%= resumo.totalAtrasado.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></h3>
+        <p>Em Atraso</p>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon blue">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/></svg>
+      </div>
+      <div class="stat-info">
+        <h3><%= inadimplentes ? inadimplentes.length : 0 %></h3>
+        <p>Clientes Inadimplentes</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alertas de Inadimplência -->
+  <% if (inadimplentes && inadimplentes.length > 0) { %>
+  <div class="table-container">
+    <div class="table-header">
+      <h2>Alertas de Inadimplência</h2>
+      <form method="POST" action="/admin/financeiro/atrasados" class="d-inline">
+        <button type="submit" class="btn btn-sm btn-warning">Atualizar Atrasados</button>
+      </form>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Contato</th>
+            <th>Veículo</th>
+            <th>Semana</th>
+            <th>Vencimento</th>
+            <th>Valor</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% inadimplentes.forEach(a => { %>
+          <tr class="row-danger">
+            <td><strong><%= a.cliente_nome %></strong></td>
+            <td>
+              <% if (a.whatsapp) { %>
+                <a href="https://wa.me/55<%= a.whatsapp.replace(/\D/g, '') %>" target="_blank" class="btn-whatsapp">WhatsApp</a>
+              <% } else if (a.telefone) { %>
+                <a href="tel:<%= a.telefone %>" class="btn-call">Ligar</a>
+              <% } else { %>
+                -
+              <% } %>
+            </td>
+            <td><%= a.veiculo_modelo %> — <%= a.veiculo_placa %></td>
+            <td>Semana <%= a.semana_numero %></td>
+            <td><%= new Date(a.data_vencimento + 'T12:00:00').toLocaleDateString('pt-BR') %></td>
+            <td><strong class="text-danger">R$ <%= parseFloat(a.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></strong></td>
+            <td class="text-right">
+              <form method="POST" action="/admin/financeiro/pagamentos/<%= a.id %>/pagar" class="d-inline">
+                <input type="hidden" name="valor_pago" value="<%= a.valor %>">
+                <input type="hidden" name="metodo_pagamento" value="pix">
+                <button type="submit" class="btn-pay">Marcar Pago</button>
+              </form>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- Pagamentos Recentes -->
+  <div class="table-container">
+    <div class="table-header">
+      <h2>Pagamentos Recentes</h2>
+      <a href="/admin/financeiro/cobrancas" class="btn btn-outline btn-sm">Ver Todas as Cobranças</a>
+    </div>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Veículo</th>
+            <th>Semana</th>
+            <th>Vencimento</th>
+            <th>Valor</th>
+            <th>Status</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (pagamentosRecentes && pagamentosRecentes.length === 0) { %>
+          <tr>
+            <td colspan="7" class="text-center empty-cell">Nenhum pagamento registrado.</td>
+          </tr>
+          <% } %>
+          <% pagamentosRecentes.forEach(p => { %>
+          <tr>
+            <td><strong><%= p.cliente_nome %></strong></td>
+            <td><%= p.veiculo_modelo %> — <%= p.veiculo_placa %></td>
+            <td>Semana <%= p.semana_numero %></td>
+            <td><%= new Date(p.data_vencimento + 'T12:00:00').toLocaleDateString('pt-BR') %></td>
+            <td>R$ <%= parseFloat(p.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></td>
+            <td>
+              <% if (p.status === 'pago') { %><span class="badge badge-success">Pago</span>
+              <% } else if (p.status === 'atrasado') { %><span class="badge badge-danger">Atrasado</span>
+              <% } else if (p.status === 'parcial') { %><span class="badge badge-warning">Parcial</span>
+              <% } else { %><span class="badge badge-warning">Pendente</span><% } %>
+            </td>
+            <td class="text-right">
+              <% if (p.status !== 'pago') { %>
+              <form method="POST" action="/admin/financeiro/pagamentos/<%= p.id %>/pagar" class="d-inline">
+                <input type="hidden" name="valor_pago" value="<%= p.valor %>">
+                <input type="hidden" name="metodo_pagamento" value="pix">
+                <button type="submit" class="btn-pay">Pagar</button>
+              </form>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Dados PIX -->
+  <div class="table-container">
+    <div class="table-header"><h2>Dados para Recebimento</h2></div>
+    <div class="pix-box">
+      <p class="pix-label">Chave PIX para recebimento dos aluguéis</p>
+      <p class="pix-key">157.909.727-80</p>
+      <p class="pix-sub">Anry Cabral Dias — CPF</p>
+    </div>
+  </div>
+
+</div>
+
+<%- include('../partials/admin-layout-close') %>

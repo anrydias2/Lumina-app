@@ -1,0 +1,474 @@
+<!-- Modal de Boas-Vindas — Primeiro Acesso do Cliente -->
+<div id="modalBoasVindas" class="modal-overlay-boas-vindas">
+  <div class="modal-boas-vindas-box">
+    <div class="bv-header">
+      <div class="bv-icon">🎉</div>
+      <h2>Bem-vindo à Lumina!</h2>
+      <p class="bv-subtitle">Sua locação está ativa. Aqui está um resumo do seu contrato.</p>
+    </div>
+
+    <div class="bv-content">
+      <!-- Veículo -->
+      <div class="bv-section">
+        <div class="bv-section-title">
+          <span class="bv-section-icon">🚗</span>
+          Seu Veículo
+        </div>
+        <div class="bv-info-grid">
+          <% if (locacao.foto_principal_url) { %>
+          <div class="bv-foto">
+            <img src="<%= locacao.foto_principal_url %>" alt="<%= locacao.modelo %>">
+          </div>
+          <% } %>
+          <div class="bv-info-item">
+            <span class="bv-label">Modelo</span>
+            <span class="bv-value"><%= locacao.marca ? locacao.marca + ' ' : '' %><%= locacao.modelo %> <%= locacao.ano || '' %></span>
+          </div>
+          <div class="bv-info-item">
+            <span class="bv-label">Placa</span>
+            <span class="bv-value font-mono"><%= locacao.placa %></span>
+          </div>
+          <div class="bv-info-item">
+            <span class="bv-label">Cor</span>
+            <span class="bv-value"><%= locacao.cor || '—' %></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contrato -->
+      <div class="bv-section">
+        <div class="bv-section-title">
+          <span class="bv-section-icon">📄</span>
+          Contrato
+        </div>
+        <div class="bv-info-grid">
+          <div class="bv-info-item">
+            <span class="bv-label">Data de Início</span>
+            <span class="bv-value"><%= locacao.data_inicio ? new Date(locacao.data_inicio+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></span>
+          </div>
+          <div class="bv-info-item">
+            <span class="bv-label">Data de Término</span>
+            <span class="bv-value"><%= locacao.data_fim_prevista ? new Date(locacao.data_fim_prevista+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></span>
+          </div>
+          <div class="bv-info-item">
+            <span class="bv-label">Dias Restantes</span>
+            <span class="bv-value">
+              <% if (diasRestantes !== null) { %>
+                <% if (diasRestantes > 0) { %>
+                  <span class="bv-badge bv-badge-success"><%= diasRestantes %> dias</span>
+                <% } else { %>
+                  <span class="bv-badge bv-badge-danger">Vencido</span>
+                <% } %>
+              <% } else { %>—<% } %>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financeiro -->
+      <div class="bv-section">
+        <div class="bv-section-title">
+          <span class="bv-section-icon">💰</span>
+          Financeiro
+        </div>
+        <div class="bv-info-grid">
+          <div class="bv-info-item">
+            <span class="bv-label">Valor Semanal</span>
+            <span class="bv-value bv-destaque">R$ <%= parseFloat(locacao.valor_semanal).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></span>
+          </div>
+          <div class="bv-info-item">
+            <span class="bv-label">Caução</span>
+            <span class="bv-value">R$ <%= parseFloat(locacao.caucao || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></span>
+          </div>
+          <div class="bv-info-item">
+            <span class="bv-label">Caução Paga</span>
+            <span class="bv-value">
+              <% const pctCaucao = locacao.caucao > 0 ? (parseFloat(locacao.caucao_pago || 0) / parseFloat(locacao.caucao) * 100) : 0; %>
+              <span class="caucao-bar-mini">
+                <span class="caucao-bar-mini-fill" style="width:<%= pctCaucao %>%"></span>
+              </span>
+              R$ <%= parseFloat(locacao.caucao_pago || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %>
+              <small class="text-muted">(<%= pctCaucao.toFixed(0) %>%)</small>
+            </span>
+          </div>
+        </div>
+        <div class="bv-pix-box">
+          <div class="bv-pix-title">💳 Pagamento via PIX</div>
+          <div class="bv-pix-key">Chave: <strong>157.909.727-80</strong></div>
+          <small class="text-muted">CPF do locador — Anry Cabral Dias</small>
+        </div>
+      </div>
+
+      <!-- Dicas -->
+      <div class="bv-section bv-dicas">
+        <div class="bv-section-title">
+          <span class="bv-section-icon">💡</span>
+          Dicas Importantes
+        </div>
+        <ul class="bv-dicas-list">
+          <li>Envie o comprovante de pagamento pelo WhatsApp após cada PIX</li>
+          <li>Mantenha os pagamentos em dia para evitar bloqueio do veículo</li>
+          <li>Em caso de multa ou ocorrência, acesse "Multas e Ocorrências"</li>
+          <li>Para renovar ou	devolver, entre em contato com antecedência</li>
+        </ul>
+      </div>
+
+      <!-- Notificações opt-in -->
+      <div class="bv-notificacoes">
+        <label class="bv-checkbox-label">
+          <input type="checkbox" id="optInNotificacoes" checked>
+          <span class="bv-checkbox-custom"></span>
+          <span>Quero receber lembretes de pagamento e atualizações por WhatsApp</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="bv-footer">
+      <button type="button" class="btn btn-primary bv-btn-confirmar" id="btnConfirmarBoasVindas">
+        Entendido, vamos começar! 🚀
+      </button>
+      <p class="bv-footer-note">Você sempre pode ver essas informações novamente no painel.</p>
+    </div>
+  </div>
+</div>
+
+<style>
+.modal-overlay-boas-vindas {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(15, 23, 42, 0.7);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(4px);
+  padding: 16px;
+}
+
+.modal-overlay-boas-vindas.active {
+  display: flex;
+}
+
+.modal-boas-vindas-box {
+  background: #fff;
+  border-radius: 20px;
+  max-width: 600px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.3);
+  animation: bvSlideIn 0.3s ease;
+}
+
+@keyframes bvSlideIn {
+  from { opacity: 0; transform: translateY(20px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.bv-header {
+  text-align: center;
+  padding: 28px 28px 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 20px 20px 0 0;
+  color: #fff;
+}
+
+.bv-icon {
+  font-size: 3rem;
+  margin-bottom: 8px;
+}
+
+.bv-header h2 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+
+.bv-subtitle {
+  font-size: 0.95rem;
+  opacity: 0.9;
+  font-weight: 400;
+}
+
+.bv-content {
+  padding: 24px 28px;
+}
+
+.bv-section {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.bv-section:last-of-type {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.bv-section-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: #64748b;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bv-section-icon {
+  font-size: 1rem;
+}
+
+.bv-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.bv-foto {
+  grid-column: 1 / -1;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.bv-foto img {
+  max-width: 280px;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.bv-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bv-label {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.bv-value {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.95rem;
+}
+
+.bv-destaque {
+  font-size: 1.15rem;
+  color: #667eea;
+}
+
+.bv-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.bv-badge-success {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.bv-badge-danger {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.caucao-bar-mini {
+  display: inline-block;
+  width: 60px;
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 3px;
+  overflow: hidden;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.caucao-bar-mini-fill {
+  display: block;
+  height: 100%;
+  background: #667eea;
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+
+.bv-pix-box {
+  background: #f8fafc;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 12px;
+  text-align: center;
+}
+
+.bv-pix-title {
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+}
+
+.bv-pix-key {
+  font-family: 'Courier New', monospace;
+  font-size: 0.95rem;
+  color: #667eea;
+  font-weight: 600;
+}
+
+.bv-dicas {
+  background: #fffbeb;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #fde68a;
+}
+
+.bv-dicas-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bv-dicas-list li {
+  font-size: 0.85rem;
+  color: #92400e;
+  padding: 0 0 0 24px;
+  position: relative;
+  line-height: 1.4;
+}
+
+.bv-dicas-list li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: #f59e0b;
+  font-weight: 700;
+}
+
+.bv-notificacoes {
+  padding-top: 4px;
+}
+
+.bv-checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: #1e293b;
+  line-height: 1.4;
+}
+
+.bv-checkbox-label input[type="checkbox"] {
+  accent-color: #667eea;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.bv-footer {
+  padding: 20px 28px 28px;
+  text-align: center;
+}
+
+.bv-btn-confirmar {
+  font-size: 1.05rem;
+  padding: 14px 32px;
+  border-radius: 12px;
+  font-weight: 700;
+  width: 100%;
+}
+
+.bv-footer-note {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  margin-top: 10px;
+}
+
+@media (max-width: 500px) {
+  .bv-info-grid {
+    grid-template-columns: 1fr;
+  }
+  .bv-content {
+    padding: 16px;
+  }
+  .bv-header {
+    padding: 20px 16px 12px;
+  }
+  .bv-footer {
+    padding: 16px 16px 20px;
+  }
+}
+</style>
+
+<script>
+(function() {
+  var modal = document.getElementById('modalBoasVindas');
+  if (!modal) return;
+
+  // Se o modal está na página, é porque o servidor determinou primeiro acesso
+  var userPrimeiroAcesso = true;
+
+  if (userPrimeiroAcesso) {
+    // Pequeno delay para a página carregar primeiro
+    setTimeout(function() {
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }, 600);
+  }
+
+  // Fechar modal
+  function fechar() {
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  // Botão confirmar
+  document.getElementById('btnConfirmarBoasVindas').addEventListener('click', function() {
+    var optIn = document.getElementById('optInNotificacoes').checked;
+
+    fetch('/cliente/boas-vindas/confirmar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notificacoes_opt_in: optIn })
+    })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.success) {
+        fechar();
+      } else {
+        alert('Erro ao confirmar. Tente novamente.');
+      }
+    })
+    .catch(function() {
+      // Mesmo com erro, fecha o modal para não travar
+      fechar();
+    });
+  });
+
+  // Fechar com Escape
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && modal.classList.contains('active')) {
+      fechar();
+    }
+  });
+})();
+</script>

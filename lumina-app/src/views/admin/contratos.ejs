@@ -1,0 +1,178 @@
+<%- include('../partials/admin-layout', {
+  title: 'Contratos de Locação',
+  extra_css: '/css/admin-contratos.css?v=2'
+}) %>
+
+<div class="ct-page">
+
+  <!-- Header + Ações -->
+  <div class="table-container mb-4">
+    <div class="table-header table-header-flex">
+      <h2 class="mb-0">Contratos de Locação <small class="text-muted fw-400">(<%= totalContratos %> total)</small></h2>
+      <div class="btn-group-sm">
+        <a href="/admin/locacao/nova" class="btn btn-primary btn-sm">Nova Locação</a>
+        <a href="/admin/contratos/novo" class="btn btn-outline btn-sm">Novo Contrato</a>
+        <a href="/admin/contratos/modelos" class="btn btn-outline btn-sm">Modelos HTML</a>
+        <a href="/admin/contratos/categorias" class="btn btn-outline btn-sm">Categorias & Valores</a>
+      </div>
+    </div>
+
+    <!-- Busca -->
+    <form method="GET" action="/admin/contratos" class="card-body-sm">
+      <div class="form-row">
+        <div class="form-grow">
+          <input type="text" name="busca" value="<%= busca %>" placeholder="Buscar por cliente, veículo ou placa..." class="form-control">
+        </div>
+        <input type="hidden" name="status" value="<%= filtro %>">
+        <input type="hidden" name="vencimento" value="<%= filtroVencimento %>">
+        <button type="submit" class="btn btn-primary">Buscar</button>
+        <% if (busca) { %>
+          <a href="/admin/contratos?status=<%= filtro %>&vencimento=<%= filtroVencimento %>" class="btn btn-outline">Limpar</a>
+        <% } %>
+      </div>
+    </form>
+
+    <!-- Filtros Status -->
+    <div class="filter-bar">
+      <span class="filter-label">Status:</span>
+      <a href="/admin/contratos?status=todos&vencimento=<%= filtroVencimento %><%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="filter-chip <%= filtro === 'todos' ? 'active' : '' %>">Todos</a>
+      <% if (statusCounts.ativa) { %><a href="/admin/contratos?status=ativa&vencimento=<%= filtroVencimento %><%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="filter-chip <%= filtro === 'ativa' ? 'active' : '' %>">Ativa <span class="chip-count"><%= statusCounts.ativa %></span></a><% } %>
+      <% if (statusCounts.aguardando_assinatura) { %><a href="/admin/contratos?status=aguardando_assinatura&vencimento=<%= filtroVencimento %><%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="filter-chip <%= filtro === 'aguardando_assinatura' ? 'active' : '' %>">Aguardando <span class="chip-count"><%= statusCounts.aguardando_assinatura %></span></a><% } %>
+      <% if (statusCounts.encerrada) { %><a href="/admin/contratos?status=encerrada&vencimento=<%= filtroVencimento %><%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="filter-chip <%= filtro === 'encerrada' ? 'active' : '' %>">Encerrada <span class="chip-count"><%= statusCounts.encerrada %></span></a><% } %>
+      <% if (statusCounts.cancelada) { %><a href="/admin/contratos?status=cancelada&vencimento=<%= filtroVencimento %><%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="filter-chip <%= filtro === 'cancelada' ? 'active' : '' %>">Cancelada <span class="chip-count"><%= statusCounts.cancelada %></span></a><% } %>
+      <% if (statusCounts.inadimplente) { %><a href="/admin/contratos?status=inadimplente&vencimento=<%= filtroVencimento %><%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="filter-chip <%= filtro === 'inadimplente' ? 'active' : '' %>">Inadimplente <span class="chip-count"><%= statusCounts.inadimplente %></span></a><% } %>
+    </div>
+
+    <!-- Filtros Vencimento -->
+    <div class="filter-bar">
+      <span class="filter-label">Vencimento:</span>
+      <a href="/admin/contratos?status=<%= filtro %>&vencimento=todos<%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="filter-chip <%= filtroVencimento === 'todos' ? 'active' : '' %>">Todos</a>
+      <% if (statusCounts.vigentes > 0) { %><a href="/admin/contratos?status=<%= filtro %>&vencimento=vigentes<%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="filter-chip <%= filtroVencimento === 'vigentes' ? 'active' : '' %>">Vigentes <span class="chip-count"><%= statusCounts.vigentes %></span></a><% } %>
+      <% if (statusCounts.avencer > 0) { %><a href="/admin/contratos?status=<%= filtro %>&vencimento=avencer<%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="filter-chip <%= filtroVencimento === 'avencer' ? 'active' : '' %>">Vence em 30d <span class="chip-count"><%= statusCounts.avencer %></span></a><% } %>
+      <% if (statusCounts.atrasados > 0) { %><a href="/admin/contratos?status=<%= filtro %>&vencimento=atrasados<%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="filter-chip <%= filtroVencimento === 'atrasados' ? 'active chip-danger' : '' %>">Atrasados <span class="chip-count"><%= statusCounts.atrasados %></span></a><% } %>
+    </div>
+  </div>
+
+  <!-- Tabela -->
+  <div class="table-container">
+    <% if (contratos.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-text">Nenhum contrato encontrado</div>
+      <% if (busca || filtroVencimento !== 'todos' || filtro !== 'todos') { %>
+        <p class="empty-sub">Tente ajustar os filtros. <a href="/admin/contratos">Limpar todos</a></p>
+      <% } else { %>
+        <p class="empty-sub">Os contratos aparecerão aqui quando forem criados.</p>
+      <% } %>
+    </div>
+    <% } %>
+
+    <div class="table-wrapper">
+      <table class="contract-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Cliente</th><th>Veículo</th><th>Categoria</th><th>Período</th><th>Dias Restantes</th><th>Valor Semanal</th><th>Caução</th><th>Status</th><th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% contratos.forEach(ct => {
+            let diasClass = 'dias-neutral';
+            let diasLabel = '—';
+            let rowClass = '';
+            if (ct.dias_restantes !== null && ct.data_fim_prevista) {
+              const d = parseInt(ct.dias_restantes);
+              if (ct.status === 'encerrada' || ct.status === 'cancelada') { diasLabel = ct.status === 'encerrada' ? 'Encerrado' : 'Cancelado'; }
+              else if (d < 0) { diasLabel = Math.abs(d) + ' dia' + (Math.abs(d) > 1 ? 's' : '') + ' atrasado'; diasClass = 'dias-late'; rowClass = 'row-alert'; }
+              else if (d <= 7) { diasLabel = d + ' dia' + (d > 1 ? 's' : ''); diasClass = 'dias-urg'; }
+              else if (d <= 30) { diasLabel = d + ' dias'; diasClass = 'dias-warn'; }
+              else { diasLabel = d + ' dias'; diasClass = 'dias-ok'; }
+            }
+          %>
+          <tr class="<%= rowClass %>">
+            <td><strong>#<%= ct.id %></strong></td>
+            <td><strong><%= ct.cliente_nome || '—' %></strong></td>
+            <td>
+              <strong><%= ct.veiculo_modelo || '—' %></strong>
+              <br><small class="text-muted"><%= ct.veiculo_placa || '' %></small>
+            </td>
+            <td>
+              <% if (ct.contrato_modelo) { %>
+                <% var catLabels = { locacao_padrao: '🏠 Locação Padrão', locacao_compra_fiador: '🔑 Compra + Fiador', locacao_compra_avalista: '🔑 Compra + Avalista', locacao_compra_sem_garantia: '🔑 Compra s/ Garantia' }; %>
+                <span class="badge badge-info"><%= catLabels[ct.contrato_modelo] || ct.contrato_modelo %></span>
+              <% } else { %>
+                <span class="text-muted">—</span>
+              <% } %>
+            </td>
+            <td>
+              <%= ct.data_inicio ? new Date(ct.data_inicio+'T12:00:00').toLocaleDateString('pt-BR') : '—' %>
+              <br><small class="text-muted">até <%= ct.data_fim_prevista ? new Date(ct.data_fim_prevista+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></small>
+            </td>
+            <td><span class="dias-value <%= diasClass %>"><%= diasLabel %></span></td>
+            <td>R$ <%= ct.valor_semanal ? parseFloat(ct.valor_semanal).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '—' %></td>
+            <td>R$ <%= ct.caucao ? parseFloat(ct.caucao).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '—' %></td>
+            <td>
+              <% if (ct.status === 'ativa') { %><span class="badge badge-success">Ativa</span>
+              <% } else if (ct.status === 'aguardando_assinatura') { %><span class="badge badge-warning">Aguardando</span>
+              <% } else if (ct.status === 'encerrada') { %><span class="badge badge-secondary">Encerrada</span>
+              <% } else if (ct.status === 'cancelada') { %><span class="badge badge-secondary">Cancelada</span>
+              <% } else if (ct.status === 'inadimplente') { %><span class="badge badge-danger">Inadimplente</span>
+              <% } else if (ct.status === 'assinado') { %><span class="badge badge-success">Assinado</span>
+              <% } else { %><span class="badge badge-secondary"><%= ct.status %></span><% } %>
+            </td>
+            <td class="text-right">
+              <div class="contract-actions">
+                <a href="/admin/contratos/<%= ct.id %>/editar" class="btn btn-outline btn-sm" title="Editar"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></a>
+                <% if (ct.status === 'ativa' || ct.status === 'aguardando_assinatura') { %>
+                  <a href="/admin/contratos/<%= ct.id %>/renovar" class="btn btn-success btn-sm" title="Renovar"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></a>
+                  <a href="/admin/contratos/<%= ct.id %>/encerrar" class="btn btn-danger btn-sm" title="Encerrar"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></a>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Paginação -->
+  <% if (totalPaginas > 1) { %>
+  <div class="table-container mt-5 card-body-sm">
+    <div class="pagination-wrapper">
+      <div class="pagination-row">
+        <% if (paginaAtual > 1) { %>
+          <a href="/admin/contratos?pagina=<%= paginaAtual - 1 %>&status=<%= filtro %>&vencimento=<%= filtroVencimento %><%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="btn btn-sm btn-outline">← Anterior</a>
+        <% } else { %>
+          <span class="btn btn-sm btn-outline btn-disabled">← Anterior</span>
+        <% } %>
+        <%
+          const maxBotoes = 5;
+          const inicio = Math.max(1, paginaAtual - Math.floor(maxBotoes / 2));
+          const fim = Math.min(totalPaginas, inicio + maxBotoes - 1);
+          const inicioAjustado = Math.max(1, fim - maxBotoes + 1);
+        %>
+        <% if (inicioAjustado > 1) { %>
+          <a href="/admin/contratos?pagina=1&status=<%= filtro %>&vencimento=<%= filtroVencimento %><%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="btn btn-sm btn-outline">1</a>
+          <% if (inicioAjustado > 2) { %><span class="pagination-ellipsis">…</span><% } %>
+        <% } %>
+        <% for (let p = inicioAjustado; p <= fim; p++) { %>
+          <% if (p === paginaAtual) { %><span class="btn btn-sm btn-primary"><%= p %></span>
+          <% } else { %><a href="/admin/contratos?pagina=<%= p %>&status=<%= filtro %>&vencimento=<%= filtroVencimento %><%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="btn btn-sm btn-outline"><%= p %></a><% } %>
+        <% } %>
+        <% if (fim < totalPaginas) { %>
+          <% if (fim < totalPaginas - 1) { %><span class="pagination-ellipsis">…</span><% } %>
+          <a href="/admin/contratos?pagina=<%= totalPaginas %>&status=<%= filtro %>&vencimento=<%= filtroVencimento %><%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="btn btn-sm btn-outline"><%= totalPaginas %></a>
+        <% } %>
+        <% if (paginaAtual < totalPaginas) { %>
+          <a href="/admin/contratos?pagina=<%= paginaAtual + 1 %>&status=<%= filtro %>&vencimento=<%= filtroVencimento %><%= busca ? '&busca=' + encodeURIComponent(busca) : '' %>" class="btn btn-sm btn-outline">Próxima →</a>
+        <% } else { %>
+          <span class="btn btn-sm btn-outline btn-disabled">Próxima →</span>
+        <% } %>
+      </div>
+      <div class="pagination-info">Página <%= paginaAtual %> de <%= totalPaginas %> • <%= totalContratos %> contratos no total</div>
+    </div>
+  </div>
+  <% } %>
+
+</div>
+
+<%- include('../partials/admin-layout-close')%>

@@ -1,0 +1,400 @@
+<%- include('../partials/admin-layout', { title: 'Lead: ' + lead.nome, extra_css: '/css/admin-lead-detalhes.css?v=1' }) %>
+
+<div class="ldt">
+
+  <!-- Voltar -->
+  <div class="ldt-back">
+    <a href="/admin/leads" class="btn btn-outline btn-sm">← Voltar para Leads</a>
+  </div>
+
+  <!-- Header do Lead -->
+  <div class="ldt-header">
+    <div class="ldt-header-top">
+      <h2><%= lead.nome %></h2>
+      <div>
+        <% if (lead.status === 'novo') { %>
+          <span class="badge badge-warning">Novo</span>
+        <% } else if (lead.status === 'aprovado') { %>
+          <span class="badge badge-success">Aprovado</span>
+        <% } else if (lead.status === 'reprovado') { %>
+          <span class="badge badge-danger">Reprovado</span>
+        <% } %>
+      </div>
+    </div>
+    <div class="ldt-header-body">
+      <div class="ldt-info-row">
+        <span class="ldt-label">E-mail</span>
+        <span class="ldt-value"><a href="mailto:<%= lead.email %>"><%= lead.email %></a></span>
+      </div>
+      <div class="ldt-info-row">
+        <span class="ldt-label">WhatsApp</span>
+        <span class="ldt-value"><a href="https://wa.me/55<%= lead.whatsapp.replace(/\D/g, '') %>" target="_blank"><%= lead.whatsapp %></a></span>
+      </div>
+      <div class="ldt-info-row">
+        <span class="ldt-label">Data do interesse</span>
+        <span class="ldt-value"><%= new Date(lead.created_at).toLocaleString('pt-BR') %></span>
+      </div>
+      <% if (lead.veiculo_modelo) { %>
+      <div class="ldt-info-row">
+        <span class="ldt-label">Veículo de interesse</span>
+        <span class="ldt-value"><%= lead.veiculo_modelo %> <% if (lead.veiculo_placa) { %>(<%= lead.veiculo_placa %>)<% } %></span>
+      </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Status do Contrato -->
+  <% if (lead.contrato_status && lead.contrato_status !== 'pendente') { %>
+  <div class="ldt-card ldt-contract--<%= lead.contrato_status === 'aguardando_assinatura' ? 'waiting' : (lead.contrato_status === 'assinado' ? 'signed' : 'expired') %>">
+    <div class="ldt-card-header">
+      <h3>Contrato — <%= lead.contrato_status === 'aguardando_assinatura' ? 'Aguardando Assinatura' : (lead.contrato_status === 'assinado' ? 'Assinado' : (lead.contrato_status === 'expirado' ? 'Expirado' : lead.contrato_status)) %></h3>
+      <% if (lead.contrato_enviado_em) { %>
+        <span class="ldt-contract-meta">Enviado em <%= new Date(lead.contrato_enviado_em).toLocaleString('pt-BR') %></span>
+      <% } %>
+    </div>
+    <div class="ldt-card-body">
+      <% if (lead.contrato_status === 'aguardando_assinatura') { %>
+        <p class="ldt-contract-desc">O contrato foi gerado e aguarda assinatura do interessado. O veículo está reservado por 48 horas.</p>
+        <% if (lead.token_assinatura) { %>
+        <div class="ldt-contract-link-box">
+          <label class="ldt-contract-link-label">Link de Assinatura:</label>
+          <div class="ldt-contract-link-input">
+            <input type="text" value="<%= typeof host !== 'undefined' ? host : '' %>/contrato/assinar/<%= lead.token_assinatura %>" readonly id="linkAssinatura">
+            <button type="button" class="btn btn-sm btn-primary" onclick="copiarLink(this)">Copiar</button>
+          </div>
+        </div>
+        <% } else { %>
+        <p class="ldt-contract-meta">Contrato ID: <%= lead.contrato_id %> (token não disponível)</p>
+        <% } %>
+        <p class="ldt-contract-hint">Expira em 48h. Após esse prazo, o veículo será liberado automaticamente.</p>
+      <% } else if (lead.contrato_status === 'assinado') { %>
+        <p class="ldt-contract-success">Contrato assinado em <%= lead.contrato_assinado_em ? new Date(lead.contrato_assinado_em).toLocaleString('pt-BR') : 'data não registrada' %>. Cliente ativo com cobranças geradas.</p>
+      <% } else if (lead.contrato_status === 'expirado') { %>
+        <p class="ldt-contract-expired">Contrato expirado<%= lead.contrato_expirado_em ? ' em ' + new Date(lead.contrato_expirado_em).toLocaleString('pt-BR') : '' %>. Veículo liberado para outros interessados.</p>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- Modelo de Contrato Selecionado -->
+  <% if (lead.contrato_modelo) { %>
+  <div class="ldt-card">
+    <div class="ldt-card-header"><h3>📄 Modelo de Contrato Selecionado</h3></div>
+    <div class="ldt-card-body">
+      <% var contractLabels = { locacao_padrao: { nome: 'Locação Padrão', icon: '🚗', detalhe: 'Uso do veículo por período determinado — sem opção de compra' }, locacao_compra_fiador: { nome: 'Locação + Compra com Fiador', icon: '🤝', detalhe: 'Fiador com imóvel próprio — caução menor (2 semanas)' }, locacao_compra_avalista: { nome: 'Locação + Compra com Avalista', icon: '📋', detalhe: 'Avalista + parcelas de R$100 — caução total em 4 semanas' }, locacao_compra_sem_garantia: { nome: 'Locação + Compra sem Garantia', icon: '🔓', detalhe: 'Sem fiador/avalista — caução total em 6 semanas' } }; %>
+      <% var cm = contractLabels[lead.contrato_modelo] || { nome: lead.contrato_modelo, icon: '📄', detalhe: '-' }; %>
+      <div class="ldt-info-row"><span class="ldt-label">Modelo</span><span class="ldt-value"><%= cm.icon %> <%= cm.nome %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Detalhes</span><span class="ldt-value"><%= cm.detalhe %></span></div>
+      <% if (lead.veiculo_modelo) { %>
+        <% var veiculoNome = lead.veiculo_modelo; %>
+        <% if (lead.contrato_modelo && contractValues) { %>
+          <% var cv = contractValues[lead.contrato_modelo] && contractValues[lead.contrato_modelo][veiculoNome]; %>
+          <% if (cv) { %>
+            <div class="ldt-info-row"><span class="ldt-label">Valor Semanal</span><span class="ldt-value">R$ <%= Number(cv.valor_semanal).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></span></div>
+            <div class="ldt-info-row"><span class="ldt-label">Caução Inicial</span><span class="ldt-value">R$ <%= Number(cv.caucao_inicial).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></span></div>
+            <div class="ldt-info-row"><span class="ldt-label">Parcelas</span><span class="ldt-value"><%= cv.parcelas_quantidade > 0 ? cv.parcelas_quantidade + 'x R$ ' + Number(cv.parcelas_valor).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '—' %></span></div>
+            <div class="ldt-info-row"><span class="ldt-label">Caução Total</span><span class="ldt-value"><strong>R$ <%= Number(cv.caucao_total).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></strong></span></div>
+          <% } %>
+        <% } %>
+      <% } %>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- Dados extraídos da CNH -->
+  <% if (lead.cnh_extraida_nome || lead.cnh_extraida_cpf || lead.cnh_extraida_registro || lead.cnh_extraida_validade || lead.rg || lead.data_nascimento || lead.nome_mae || lead.categoria_cnh) { %>
+  <div class="ldt-card">
+    <div class="ldt-card-header">
+      <h3>Dados extraídos da CNH</h3>
+      <% if (lead.cnh_pdf_url) { %>
+        <a href="<%= lead.cnh_pdf_url %>" target="_blank" class="btn btn-sm btn-outline">Ver PDF</a>
+      <% } %>
+    </div>
+    <div class="ldt-card-body">
+      <div class="ldt-info-row"><span class="ldt-label">Nome</span><span class="ldt-value"><%= lead.cnh_extraida_nome || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">CPF</span><span class="ldt-value"><%= lead.cnh_extraida_cpf || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">RG</span><span class="ldt-value"><%= lead.rg || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Órgão/UF</span><span class="ldt-value"><%= lead.orgao_expeditor && lead.uf_expeditor ? lead.orgao_expeditor + '/' + lead.uf_expeditor : '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Data Nascimento</span><span class="ldt-value"><%= lead.data_nascimento || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Nome da Mãe</span><span class="ldt-value"><%= lead.nome_mae || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Nome do Pai</span><span class="ldt-value"><%= lead.nome_pai || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Registro CNH</span><span class="ldt-value"><%= lead.cnh_extraida_registro || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Categoria</span><span class="ldt-value"><%= lead.categoria_cnh || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Validade</span><span class="ldt-value"><%= lead.cnh_extraida_validade || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">1ª Habilitação</span><span class="ldt-value"><%= lead.primeira_habilitacao || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Data Emissão</span><span class="ldt-value"><%= lead.data_emissao || '-' %></span></div>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- Endereço -->
+  <% if (lead.endereco_completo || lead.endereco_logradouro || lead.endereco_cidade) { %>
+  <div class="ldt-card">
+    <div class="ldt-card-header">
+      <h3>Endereço (Comprovante de Residência)</h3>
+      <% if (lead.comprovante_residencia_url) { %>
+        <a href="<%= lead.comprovante_residencia_url %>" target="_blank" class="btn btn-sm btn-outline">Ver Documento</a>
+      <% } %>
+    </div>
+    <div class="ldt-card-body">
+      <% if (lead.endereco_completo) { %>
+      <div class="ldt-info-row"><span class="ldt-label">Endereço Completo</span><span class="ldt-value"><%= lead.endereco_completo %></span></div>
+      <% } %>
+      <div class="ldt-info-row"><span class="ldt-label">Logradouro</span><span class="ldt-value"><%= lead.endereco_logradouro || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Número</span><span class="ldt-value"><%= lead.endereco_numero || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Complemento</span><span class="ldt-value"><%= lead.endereco_complemento || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Bairro</span><span class="ldt-value"><%= lead.endereco_bairro || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Cidade</span><span class="ldt-value"><%= lead.endereco_cidade || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">Estado</span><span class="ldt-value"><%= lead.endereco_estado || '-' %></span></div>
+      <div class="ldt-info-row"><span class="ldt-label">CEP</span><span class="ldt-value"><%= lead.endereco_cep || '-' %></span></div>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- Documentos -->
+  <div class="ldt-card">
+    <div class="ldt-card-header"><h3>Documentos enviados</h3></div>
+    <div class="ldt-card-body">
+      <% if (lead.cnh_pdf_url || lead.comprovante_residencia_url || lead.certidao_casamento_url) { %>
+      <div class="ldt-docs-grid">
+        <% if (lead.cnh_pdf_url) { %>
+        <div class="ldt-doc-card">
+          <div class="ldt-doc-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></div>
+          <div class="ldt-doc-name">CNH Digital</div>
+          <div class="ldt-doc-type"><%= lead.cnh_pdf_url.endsWith('.pdf') ? 'PDF' : 'Imagem' %></div>
+          <div class="ldt-doc-actions">
+            <button type="button" class="btn btn-sm btn-primary" onclick="abrirPreview('<%= lead.cnh_pdf_url %>', 'CNH Digital', '<%= lead.cnh_pdf_url.endsWith('.pdf') ? 'pdf' : 'imagem' %>')">Visualizar</button>
+            <a href="<%= lead.cnh_pdf_url %>" target="_blank" class="btn btn-sm btn-outline">Abrir</a>
+          </div>
+        </div>
+        <% } %>
+        <% if (lead.comprovante_residencia_url) { %>
+        <div class="ldt-doc-card">
+          <div class="ldt-doc-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+          <div class="ldt-doc-name">Comprovante de Residência</div>
+          <div class="ldt-doc-type"><%= lead.comprovante_residencia_url.endsWith('.pdf') ? 'PDF' : 'Imagem' %></div>
+          <div class="ldt-doc-actions">
+            <button type="button" class="btn btn-sm btn-primary" onclick="abrirPreview('<%= lead.comprovante_residencia_url %>', 'Comprovante de Residência', '<%= lead.comprovante_residencia_url.endsWith('.pdf') ? 'pdf' : 'imagem' %>')">Visualizar</button>
+            <a href="<%= lead.comprovante_residencia_url %>" target="_blank" class="btn btn-sm btn-outline">Abrir</a>
+          </div>
+        </div>
+        <% } %>
+        <% if (lead.certidao_casamento_url) { %>
+        <div class="ldt-doc-card">
+          <div class="ldt-doc-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></div>
+          <div class="ldt-doc-name">Certidão de Casamento</div>
+          <div class="ldt-doc-type"><%= lead.certidao_casamento_url.endsWith('.pdf') ? 'PDF' : 'Imagem' %></div>
+          <div class="ldt-doc-actions">
+            <button type="button" class="btn btn-sm btn-primary" onclick="abrirPreview('<%= lead.certidao_casamento_url %>', 'Certidão de Casamento', '<%= lead.certidao_casamento_url.endsWith('.pdf') ? 'pdf' : 'imagem' %>')">Visualizar</button>
+            <a href="<%= lead.certidao_casamento_url %>" target="_blank" class="btn btn-sm btn-outline">Abrir</a>
+          </div>
+        </div>
+        <% } %>
+      </div>
+      <% } else { %>
+      <p class="ldt-docs-empty">Nenhum documento enviado.</p>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Modal de Preview -->
+  <div id="previewModal" class="ldt-modal">
+    <div class="ldt-modal-inner">
+      <div class="ldt-modal-header">
+        <div>
+          <h3 id="previewTitulo">Documento</h3>
+          <small id="previewSubtitulo">Preview</small>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a id="previewLink" href="#" target="_blank" class="btn btn-sm btn-outline">Nova aba</a>
+          <button type="button" onclick="fecharPreview()" class="ldt-modal-close">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="previewContent" class="ldt-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Análise de Perfil do Copiloto -->
+  <div class="ldt-card">
+    <div class="ldt-card-header">
+      <h3>Análise de Perfil — Copiloto</h3>
+      <% if (!lead.perfil_analisado) { %>
+      <button type="button" id="btnAnalisePerfil" class="btn btn-sm btn-primary" onclick="executarAnalisePerfil()">Executar Análise</button>
+      <% } else { %>
+      <span class="badge badge-success">Analisado em <%= new Date(lead.perfil_analisado_em).toLocaleString('pt-BR') %></span>
+      <% } %>
+    </div>
+    <div class="ldt-card-body" id="analisePerilBody">
+      <% if (!lead.perfil_analisado) { %>
+      <p class="ldt-docs-empty">Clique em "Executar Análise" para que o Copiloto analise o perfil financeiro deste interessado.</p>
+      <% } else { %>
+      <div class="ldt-score">
+        <div class="ldt-score-value" style="color:<%= lead.perfil_score >= 70 ? 'var(--color-success)' : (lead.perfil_score >= 40 ? '#d97706' : 'var(--color-danger)') %>;"><%= lead.perfil_score %>/100</div>
+        <div class="ldt-score-label">Score do Copiloto</div>
+      </div>
+      <div class="ldt-recommendation ldt-rec--<%= lead.perfil_recomendacao === 'APROVAR' ? 'approve' : (lead.perfil_recomendacao === 'REPROVAR' ? 'reject' : 'attention') %>">
+        <strong>
+          <% if (lead.perfil_recomendacao === 'APROVAR') { %>APROVAR<% }
+             else if (lead.perfil_recomendacao === 'APROVAR_COM_ATENCAO') { %>APROVAR COM ATENÇÃO<% }
+             else if (lead.perfil_recomendacao === 'ANALISE_MANUAL') { %>ANÁLISE MANUAL<% }
+             else if (lead.perfil_recomendacao === 'REPROVAR') { %>REPROVAR<% }
+             else { %><%= lead.perfil_recomendacao %><% } %>
+        </strong>
+      </div>
+      <% 
+        let fatoresScore = []; let dadosRF = {}; let cruzamento = {};
+        if (lead.perfil_resultado) {
+          try {
+            const resultado = (typeof lead.perfil_resultado === 'string') ? JSON.parse(lead.perfil_resultado) : lead.perfil_resultado;
+            fatoresScore = (resultado.score && resultado.score.fatores) || [];
+            dadosRF = resultado.dados_receita_federal || {};
+            cruzamento = resultado.cruzamento || {};
+          } catch(e) {}
+        }
+      %>
+      <% if (dadosRF.situacao) { %>
+      <div class="ldt-info-row"><span class="ldt-label">Situação RF</span><span class="ldt-value"><%= dadosRF.situacao %><% if (dadosRF.fonte) { %> <small style="color:var(--color-muted);">(<%= dadosRF.fonte %>)</small><% } %></span></div>
+      <% } %>
+      <% if (cruzamento.inconsistencias && cruzamento.inconsistencias.length > 0) { %>
+      <div class="ldt-inconsistencies">
+        <strong>Inconsistências encontradas:</strong>
+        <ul>
+          <% cruzamento.inconsistencias.forEach(function(inc) { %><li><%= inc.mensagem %></li><% }); %>
+        </ul>
+      </div>
+      <% } %>
+      <% if (fatoresScore.length > 0) { %>
+      <div class="ldt-score-factors">
+        <strong>Detalhamento do Score:</strong>
+        <% fatoresScore.forEach(function(f) { %>
+        <div class="ldt-factor-row">
+          <span><%= f.fator %></span>
+          <span class="ldt-factor-<%= f.status === 'positivo' ? 'pos' : (f.status === 'negativo' ? 'neg' : 'neu') %>">+<%= f.pontos %></span>
+        </div>
+        <% }); %>
+      </div>
+      <% } %>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="ldt-card">
+    <div class="ldt-card-header">
+      <h3>Timeline do Lead</h3>
+      <span class="ldt-contract-meta">Cronologia de eventos</span>
+    </div>
+    <div class="ldt-card-body">
+      <% if (typeof timeline !== 'undefined' && timeline.length > 0) { %>
+      <div class="ldt-timeline">
+        <% timeline.forEach((evento, index) => { %>
+          <% const corDot = evento.cor === 'verde' ? '#16a34a' : evento.cor === 'vermelho' ? '#dc2626' : (evento.cor === 'amarelo' || evento.cor === 'laranja') ? '#d97706' : evento.cor === 'cinza' ? '#6b7280' : evento.cor === 'roxo' ? '#7c3aed' : '#3b82f6'; %>
+          <div class="ldt-tl-item">
+            <div class="ldt-tl-dot" style="background:<%= corDot %>;"><%= evento.icone || '' %></div>
+            <% if (index < timeline.length - 1) { %><div class="ldt-tl-line"></div><% } %>
+            <div class="ldt-tl-content">
+              <div class="ldt-tl-header">
+                <strong class="ldt-tl-title"><%= evento.titulo %></strong>
+                <span class="ldt-tl-date"><%= new Date(evento.created_at).toLocaleString('pt-BR') %></span>
+              </div>
+              <% if (evento.descricao) { %><p class="ldt-tl-desc"><%= evento.descricao %></p><% } %>
+              <% if (evento.usuario) { %><span class="ldt-tl-user"><%= evento.usuario %></span><% } %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+      <% } else { %>
+      <p class="ldt-tl-empty">Nenhum evento registrado ainda.</p>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Observações do admin -->
+  <% if (lead.admin_nome) { %>
+  <div class="ldt-card">
+    <div class="ldt-card-header"><h3>Análise do Admin</h3></div>
+    <div class="ldt-card-body">
+      <div class="ldt-info-row"><span class="ldt-label">Analisado por</span><span class="ldt-value"><%= lead.admin_nome %></span></div>
+      <% if (lead.aprovado_em) { %><div class="ldt-info-row"><span class="ldt-label">Aprovado em</span><span class="ldt-value"><%= new Date(lead.aprovado_em).toLocaleString('pt-BR') %></span></div><% } %>
+      <% if (lead.reprovado_em) { %><div class="ldt-info-row"><span class="ldt-label">Reprovado em</span><span class="ldt-value"><%= new Date(lead.reprovado_em).toLocaleString('pt-BR') %></span></div><% } %>
+      <% if (lead.admin_observacoes) { %><div class="ldt-info-row"><span class="ldt-label">Observações</span><span class="ldt-value"><%= lead.admin_observacoes %></span></div><% } %>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- Ações -->
+  <% if (lead.status === 'novo') { %>
+  <div class="ldt-card">
+    <div class="ldt-card-header"><h3>Ações</h3></div>
+    <div class="ldt-card-body">
+      <div class="ldt-actions">
+        <form method="POST" action="/admin/leads/<%= lead.id %>/aprovar">
+          <div class="form-group">
+            <label>Observações (opcional)</label>
+            <textarea name="observacoes" rows="2" placeholder="Ex: Documentação aprovada, cliente elegível..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-success">Aprovar e Criar Cliente</button>
+        </form>
+        <form method="POST" action="/admin/leads/<%= lead.id %>/reprovar">
+          <div class="form-group">
+            <label>Motivo da recusa (opcional)</label>
+            <textarea name="observacoes" rows="2" placeholder="Ex: Documentação incompleta, CNH vencida..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-danger">Reprovar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <% } %>
+
+</div>
+
+<script>
+async function executarAnalisePerfil() {
+  var btn = document.getElementById('btnAnalisePerfil');
+  var body = document.getElementById('analisePerilBody');
+  var leadId = window.location.pathname.split('/').pop();
+  btn.disabled = true; btn.innerText = 'Analisando...'; btn.style.opacity = '0.6'; btn.style.cursor = 'not-allowed';
+  body.innerHTML = '<div class="ldt-loading"><div class="ldt-spinner"></div><span>O Copiloto está analisando o perfil deste interessado...</span></div>';
+  try {
+    var response = await fetch('/api/analisar-perfil/' + leadId, { method: 'POST', credentials: 'include' });
+    var data = await response.json();
+    if (data.success) { window.location.reload(); }
+    else { body.innerHTML = '<div style="padding:16px;background:#fee2e2;border-radius:8px;color:#991b1b;text-align:center;">' + (data.error || 'Erro ao executar análise.') + '</div>'; btn.disabled = false; btn.innerText = 'Executar Análise'; btn.style.opacity = '1'; btn.style.cursor = 'pointer'; }
+  } catch(err) {
+    body.innerHTML = '<div style="padding:16px;background:#fee2e2;border-radius:8px;color:#991b1b;text-align:center;">Erro de conexão.</div>';
+    btn.disabled = false; btn.innerText = 'Executar Análise'; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
+  }
+}
+function abrirPreview(url, titulo, tipo) {
+  var modal = document.getElementById('previewModal');
+  var conteudo = document.getElementById('previewContent');
+  document.getElementById('previewTitulo').textContent = titulo || 'Documento';
+  document.getElementById('previewSubtitulo').textContent = tipo === 'pdf' ? 'Visualização de PDF' : 'Visualização de Imagem';
+  document.getElementById('previewLink').href = url;
+  if (tipo === 'pdf') { conteudo.innerHTML = '<embed src="' + url + '#toolbar=1&navpanes=0" type="application/pdf" style="width:100%;height:85vh;border:none;" />'; }
+  else { conteudo.innerHTML = '<img src="' + url + '" alt="' + titulo + '" style="max-width:100%;max-height:85vh;object-fit:contain;" />'; }
+  modal.classList.add('open'); document.body.style.overflow = 'hidden';
+}
+function fecharPreview() { document.getElementById('previewModal').classList.remove('open'); document.getElementById('previewContent').innerHTML = ''; document.body.style.overflow = ''; }
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') fecharPreview(); });
+document.getElementById('previewModal').addEventListener('click', function(e) { if (e.target === this) fecharPreview(); });
+function copiarLink(btn) {
+  var input = document.getElementById('linkAssinatura'); var text = input.value;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() { showCopySuccess(btn); }).catch(function() { fallbackCopy(text, btn); });
+  } else { fallbackCopy(text, btn); }
+}
+function fallbackCopy(text, btn) {
+  var input = document.getElementById('linkAssinatura'); input.select(); input.setSelectionRange(0, 99999);
+  try { document.execCommand('copy'); showCopySuccess(btn); } catch(e) { prompt('Copie o link abaixo:', text); showCopySuccess(btn); }
+}
+function showCopySuccess(btn) {
+  btn.innerText = 'Copiado!'; btn.style.background = '#16a34a'; btn.style.color = 'white'; btn.style.borderColor = '#16a34a';
+  setTimeout(function() { btn.innerText = 'Copiar'; btn.style.background = ''; btn.style.color = ''; btn.style.borderColor = ''; }, 2000);
+}
+</script>
+
+<%- include('../partials/admin-layout-close') %>

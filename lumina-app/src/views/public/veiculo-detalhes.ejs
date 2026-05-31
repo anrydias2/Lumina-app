@@ -1,0 +1,295 @@
+<%- include('../partials/public-layout', { title: (veiculo.marca ? veiculo.marca + ' ' : '') + veiculo.modelo + ' — Lumina Mobilidade', extra_css: '/css/public-pages.css?v=2' }) %>
+
+    <!-- Hero do Veículo -->
+    <section class="veiculo-hero">
+      <div class="section-container">
+        <div class="veiculo-hero-grid">
+          <div class="veiculo-hero-image">
+            <% if (veiculo.foto_principal_url) { %>
+              <img src="<%= veiculo.foto_principal_url %>" alt="<%= veiculo.modelo %>">
+            <% } else { %>
+              <div class="veiculo-hero-placeholder">🚗</div>
+            <% } %>
+          </div>
+          <div class="veiculo-hero-info">
+            <% if (veiculo.categoria_veiculo) { %>
+              <span class="badge <%= veiculo.categoria_veiculo === 'hatch' ? 'badge-info' : veiculo.categoria_veiculo === 'suv' ? 'badge-danger' : 'badge-success' %> badge-lg"><%= veiculo.categoria_veiculo.toUpperCase() %></span>
+            <% } %>
+            <h1><%= veiculo.marca ? veiculo.marca + ' ' : '' %><%= veiculo.modelo %></h1>
+            <p class="veiculo-hero-subtitle"><%= veiculo.ano || '' %> • <%= veiculo.cor || '' %></p>
+            <% if (veiculo.categorias_uber) { %>
+            <div class="mt-3">
+              <% veiculo.categorias_uber.split(',').forEach(cat => { %><span class="badge badge-info badge-sm"><%= cat.trim() %></span><% }) %>
+            </div>
+            <% } %>
+            <div class="veiculo-hero-price">
+              <span class="price-value">R$ <%= parseFloat(veiculo.valor_semanal || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></span>
+              <span class="price-period">/semana</span>
+            </div>
+            <div class="veiculo-price-note" style="margin-top:6px;font-size:0.8rem;color:var(--gray-500);">Valores variam conforme modalidade e garantia</div>
+            <a href="/interesse?veiculo_id=<%= veiculo.id %>" class="btn btn-primary btn-lg mt-4" id="hero-interest-btn">Tenho Interesse</a>
+            <a id="hero-cta-btn" href="#" class="btn btn-primary btn-lg mt-4" style="display:none;">Prosseguir com Interesse →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modalidades e Garantias (seleção sequencial) -->
+    <section class="section section-modalidades">
+      <div class="section-container">
+        <div class="section-header">
+          <h2>Escolha Modalidade e Garantia</h2>
+          <p class="section-subtitle">Selecione o tipo de contrato e a garantia para prosseguir.</p>
+        </div>
+
+        <!-- ETAPA 1: Modalidade -->
+        <div class="modalidade-step">
+          <div class="step-label">Passo 1 de 2 — Modalidade</div>
+          <div class="modalidade-cards">
+            <label class="mod-card" onclick="selectModalidadeVD('locacao_padrao',this)">
+              <input type="radio" name="vd_modalidade" value="locacao_padrao" hidden>
+              <div class="mod-card-icon">🚗</div>
+              <div class="mod-card-info">
+                <strong>Locação Padrão</strong>
+                <small>Uso do veículo por período — sem opção de compra</small>
+              </div>
+              <div class="mod-card-check">✓</div>
+            </label>
+            <label class="mod-card" onclick="selectModalidadeVD('locacao_compra',this)">
+              <input type="radio" name="vd_modalidade" value="locacao_compra" hidden>
+              <div class="mod-card-icon">🏷️</div>
+              <div class="mod-card-info">
+                <strong>Locação + Compra</strong>
+                <small>Locação com opção de compra ao final</small>
+              </div>
+              <div class="mod-card-check">✓</div>
+            </label>
+          </div>
+        </div>
+
+        <!-- ETAPA 2: Garantia (só aparece após escolher modalidade) -->
+        <div class="modalidade-step" id="vd-garantia-step" style="display:none;">
+          <div class="step-label">Passo 2 de 2 — Garantia</div>
+          <div class="garantia-cards" id="vd-garantia-cards">
+            <p style="color:var(--gray-500);text-align:center;padding:16px;">Carregando garantias...</p>
+          </div>
+        </div>
+
+        <!-- CTA: Prosseguir com Interesse -->
+        <div id="vd-cta-box" style="display:none;margin-top:24px;text-align:center;">
+          <a id="vd-cta-btn" href="#" class="btn btn-primary btn-lg">Prosseguir com Interesse →</a>
+          <div id="vd-cta-summary" style="margin-top:12px;padding:16px;background:var(--success-bg);border:1px solid var(--success);border-radius:8px;text-align:left;display:none;"></div>
+        </div>
+      </div>
+    </section>
+
+<script>
+var vdModalidade = null, vdGarantia = null;
+var vdPrecos = {}; // { 'fiador': {valor_semanal, caucao_inicial, parcelas_valor, ...}, ... }
+
+function selectModalidadeVD(mod, el) {
+  document.querySelectorAll('.mod-card').forEach(function(c){ c.classList.remove('selected'); c.querySelector('input').checked = false; });
+  el.classList.add('selected');
+  el.querySelector('input').checked = true;
+  vdModalidade = mod;
+  vdGarantia = null;
+  document.getElementById('vd-cta-box').style.display = 'none';
+  document.getElementById('vd-cta-summary').style.display = 'none';
+  document.getElementById('vd-garantia-step').style.display = 'block';
+  document.getElementById('vd-garantia-cards').innerHTML = '<p style="color:var(--gray-500);text-align:center;padding:16px;">Carregando garantias...</p>';
+  // Buscar valores de precificação para esta modalidade
+  fetch('/api/contratos/categorias?categoria=' + mod)
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      vdPrecos = {};
+      if (data.success && data.modelos) {
+        data.modelos.forEach(function(m){
+          if (!vdPrecos[m.garantia]) vdPrecos[m.garantia] = m;
+        });
+      }
+      renderGarantiaCards(mod);
+    })
+    .catch(function(){
+      // Fallback: renderizar sem valores
+      renderGarantiaCardsFallback(mod);
+    });
+  document.getElementById('vd-garantia-step').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function renderGarantiaCards(mod) {
+  var cards = document.getElementById('vd-garantia-cards');
+  var garantias = ['fiador','avalista','sem_garantia'];
+  var labels = { fiador: '🤝 Com Fiador', avalista: '📋 Com Avalista', sem_garantia: '🔓 Sem Garantia' };
+  var badges = { fiador: 'Recomendado', avalista: 'Intermediário', sem_garantia: 'Sem Garantia' };
+  var badgeStyles = { fiador: 'success', avalista: 'info', sem_garantia: 'warning' };
+  var html = '';
+  garantias.forEach(function(gar){
+    var p = vdPrecos[gar] || {};
+    var valorSemanal = p.valor_semanal ? 'R$ '+parseFloat(p.valor_semanal).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '';
+    var caucao = p.caucao_inicial ? 'R$ '+parseFloat(p.caucao_inicial).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '';
+    var parcelas = p.parcelas_valor && parseFloat(p.parcelas_valor) > 0 ? 'R$ '+parseFloat(p.parcelas_valor).toLocaleString('pt-BR',{minimumFractionDigits:2})+ '/sem' : 'Sem parcelas extras';
+    var prazoCaucao = p.prazo_caucao_semanas ? p.prazo_caucao_semanas+' sem' : '';
+    html += '<label class="garantia-card" onclick="selectGarantiaVD(this)">';
+    html += '<input type="radio" name="vd_garantia" value="'+gar+'" hidden>';
+    html += '<div class="garantia-card-header">';
+    html += '<strong>'+labels[gar]+'</strong>';
+    html += '<span class="badge badge-'+badgeStyles[gar]+' badge-sm">'+badges[gar]+'</span>';
+    html += '</div>';
+    html += '<div class="garantia-card-body">';
+    if (valorSemanal) html += '<span class="vd-valor-line">💰 <strong>'+valorSemanal+'</strong>/semana</span>';
+    if (caucao) html += '<span class="vd-caucao-line">🏦 Caução: <strong>'+caucao+'</strong>'+prazoCaucao?' ('+prazoCaucao+')':''+'</span>';
+    html += '<span class="vd-parcelas-line">📦 '+parcelas+'</span>';
+    html += '</div></label>';
+  });
+  cards.innerHTML = html;
+}
+
+function renderGarantiaCardsFallback(mod) {
+  // Mesmo render mas com dados hardcoded como fallback
+  var cards = document.getElementById('vd-garantia-cards');
+  var modLabels = { locacao_padrao: 'Locação Padrão', locacao_compra: 'Locação + Compra' };
+  cards.innerHTML = '';
+}
+
+function selectGarantiaVD(el) {
+  document.querySelectorAll('.garantia-card').forEach(function(c){ c.classList.remove('selected'); c.querySelector('input').checked = false; });
+  el.classList.add('selected');
+  el.querySelector('input').checked = true;
+  vdGarantia = el.querySelector('input').value;
+  
+  var p = vdPrecos[vdGarantia] || {};
+  var valorSemanal = p.valor_semanal ? 'R$ '+parseFloat(p.valor_semanal).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '';
+  var caucao = p.caucao_inicial ? 'R$ '+parseFloat(p.caucao_inicial).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '';
+  var parcelas = p.parcelas_valor && parseFloat(p.parcelas_valor) > 0 ? 'R$ '+parseFloat(p.parcelas_valor).toLocaleString('pt-BR',{minimumFractionDigits:2})+ '/sem' : 'Sem parcelas extras';
+  var prazoCaucao = p.prazo_caucao_semanas ? p.prazo_caucao_semanas+' sem' : '';
+  
+  // Montar link
+  var base = '/interesse?veiculo_id=' + <%= veiculo.id %> + '&modalidade=' + vdModalidade + '&garantia=' + vdGarantia;
+  document.getElementById('hero-interest-btn').style.display = 'none';
+  var ctaBtn = document.getElementById('hero-cta-btn');
+  ctaBtn.href = base;
+  ctaBtn.style.display = 'inline-block';
+  ctaBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  
+  // Mostrar resumo
+  var modLabels = { locacao_padrao: 'Locação Padrão', locacao_compra: 'Locação + Compra' };
+  var garLabels = { fiador: 'Fiador', avalista: 'Avalista', sem_garantia: 'Sem Garantia' };
+  var summary = document.getElementById('vd-cta-summary');
+  var sumHtml = '<div style="font-weight:600;margin-bottom:8px;font-size:0.95rem;">'+modLabels[vdModalidade]+' + '+garLabels[vdGarantia]+'</div>';
+  if (valorSemanal) sumHtml += '<div>💰 Valor semanal: <strong>'+valorSemanal+'</strong></div>';
+  if (caucao) sumHtml += '<div>🏦 Caução: <strong>'+caucao+'</strong> ('+prazoCaucao+')</div>';
+  sumHtml += '<div>📦 Parcelas: <strong>'+parcelas+'</strong></div>';
+  summary.innerHTML = sumHtml;
+  summary.style.display = 'block';
+  document.getElementById('vd-cta-box').style.display = 'none';
+}
+</script>
+
+    <!-- Especificações -->
+    <section class="section">
+      <div class="section-container">
+        <div class="section-header">
+          <h2>Especificações Técnicas</h2>
+        </div>
+        <div class="specs-grid">
+          <% if (veiculo.motorizacao) { %>
+          <div class="spec-card">
+            <div class="spec-icon">⚙️</div>
+            <div class="spec-label">Motorização</div>
+            <div class="spec-value"><%= veiculo.motorizacao %></div>
+          </div>
+          <% } %>
+          <% if (veiculo.cavalos) { %>
+          <div class="spec-card">
+            <div class="spec-icon">🐎</div>
+            <div class="spec-label">Potência</div>
+            <div class="spec-value"><%= veiculo.cavalos %></div>
+          </div>
+          <% } %>
+          <% if (veiculo.torque) { %>
+          <div class="spec-card">
+            <div class="spec-icon">💪</div>
+            <div class="spec-label">Torque</div>
+            <div class="spec-value"><%= veiculo.torque %></div>
+          </div>
+          <% } %>
+          <% if (veiculo.cambio) { %>
+          <div class="spec-card">
+            <div class="spec-icon">🔄</div>
+            <div class="spec-label">Câmbio</div>
+            <div class="spec-value"><%= veiculo.cambio === 'automatico' ? 'Automático' : 'Manual' %></div>
+          </div>
+          <% } %>
+          <% if (veiculo.bateria) { %>
+          <div class="spec-card">
+            <div class="spec-icon">🔋</div>
+            <div class="spec-label">Bateria</div>
+            <div class="spec-value"><%= veiculo.bateria %></div>
+          </div>
+          <% } %>
+          <% if (veiculo.autonomia) { %>
+          <div class="spec-card">
+            <div class="spec-icon">🛣️</div>
+            <div class="spec-label">Autonomia</div>
+            <div class="spec-value"><%= veiculo.autonomia %></div>
+          </div>
+          <% } %>
+          <% if (veiculo.porta_malas) { %>
+          <div class="spec-card">
+            <div class="spec-icon">📦</div>
+            <div class="spec-label">Porta Malas</div>
+            <div class="spec-value"><%= veiculo.porta_malas %></div>
+          </div>
+          <% } %>
+        </div>
+      </div>
+    </section>
+
+    <!-- Galeria de Fotos -->
+    <% if (fotos.length > 1) { %>
+    <section class="section section-alt">
+      <div class="section-container">
+        <div class="section-header">
+          <h2>Galeria de Fotos</h2>
+        </div>
+        <div class="galeria-grid">
+          <% fotos.forEach(foto => { %>
+            <div class="galeria-item">
+              <img src="<%= foto.url %>" alt="Foto do <%= veiculo.modelo %>">
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </section>
+    <% } %>
+
+    <!-- CTA -->
+    <section class="cta-section">
+      <h2>Interessado neste veículo?</h2>
+      <p>Entre em contato e receba uma proposta personalizada.</p>
+      <a href="/interesse?veiculo_id=<%= veiculo.id %>" class="btn btn-primary">Tenho Interesse</a>
+      <a href="https://wa.me/5521990135212?text=Olá! Tenho interesse no <%= veiculo.marca ? veiculo.marca + ' ' : '' %><%= veiculo.modelo %>" target="_blank" class="btn btn-whatsapp mt-2">WhatsApp</a>
+    </section>
+
+    <footer class="public-footer">
+      <div class="footer-bottom">
+        <p>© 2026 Lumina Mobilidade. Todos os direitos reservados.</p>
+      </div>
+    </footer>
+
+<script>
+function selectModalidadeGarantia(modalidade, garantia, el) {
+  // Marca o card selecionado visualmente
+  var block = el.closest('.modalidade-block');
+  block.querySelectorAll('.garantia-card').forEach(function(c){ c.classList.remove('selected'); });
+  el.classList.add('selected');
+  // Marca o radio
+  var radio = el.querySelector('input[type=radio]');
+  if(radio) radio.checked = true;
+  // Scroll suave até o CTA
+  var cta = el.querySelector('.garanta-cta-btn');
+  if(cta) cta.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+</script>
+
+<%- include('../partials/public-layout-close') %>

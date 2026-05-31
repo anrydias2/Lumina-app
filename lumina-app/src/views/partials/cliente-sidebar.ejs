@@ -1,0 +1,19 @@
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="sidebar sidebar-client" id="sidebar">
+  <div class="sidebar-header"><h2>⚡ LUMINA</h2><span>Área do Cliente</span></div>
+  <nav class="sidebar-nav">
+    <a href="/cliente/dashboard" class="<%= typeof path !== 'undefined' && path === '/cliente/dashboard' ? 'active' : '' %>">Meu Painel</a>
+    <a href="/cliente/pagamentos" class="<%= typeof path !== 'undefined' && path.startsWith('/cliente/pagamentos') ? 'active' : '' %>">Pagamentos<% if (typeof pendentes !== 'undefined' && pendentes > 0) { %> <span class="badge badge-danger"><%= pendentes %></span><% } %></a>
+    <a href="/cliente/veiculo" class="<%= typeof path !== 'undefined' && path === '/cliente/veiculo' ? 'active' : '' %>">Meu Veículo</a>
+    <a href="/cliente/contrato" class="<%= typeof path !== 'undefined' && path === '/cliente/contrato' ? 'active' : '' %>">Meu Contrato</a>
+    <a href="/cliente/documentos" class="<%= typeof path !== 'undefined' && path === '/cliente/documentos' ? 'active' : '' %>">Documentos</a>
+    <a href="/cliente/suporte" class="<%= typeof path !== 'undefined' && path.startsWith('/cliente/suporte') ? 'active' : '' %>">Suporte</a>
+    <a href="/cliente/renovacao" class="<%= typeof path !== 'undefined' && path === '/cliente/renovacao' ? 'active' : '' %>">Renovação</a>
+    <a href="/cliente/notificacoes" class="<%= typeof path !== 'undefined' && path === '/cliente/notificacoes' ? 'active' : '' %>">Notificações</a>
+    <a href="/cliente/meus-dados" class="<%= typeof path !== 'undefined' && path === '/cliente/meus-dados' ? 'active' : '' %>">Meus Dados</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-name"><%= user ? user.nome : '' %></div>
+    <a href="/logout">Sair</a>
+  </div>
+</div>

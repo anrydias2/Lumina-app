@@ -1,0 +1,338 @@
+<!-- Upload de Documento com Extração via IA -->
+<div class="doc-upload-zone" id="doc-upload-zone-<%= entityType %>">
+  <div class="doc-upload-content" onclick="document.getElementById('doc-file-<%= entityType %>').click()">
+    <div class="doc-upload-icon">
+      <%= entityType === 'veiculo' ? '📄' : '🪪' %>
+    </div>
+    <div class="doc-upload-text">
+      <strong class="doc-upload-title">
+        <%= entityType === 'veiculo' ? 'Enviar CRLV (PDF)' : 'Enviar CNH-e (PDF)' %>
+      </strong>
+      <small class="doc-upload-hint">
+        Arraste o arquivo ou clique para selecionar
+      </small>
+      <small class="doc-upload-tip">
+        💡 Os dados serão preenchidos automaticamente
+      </small>
+    </div>
+    <input type="file" id="doc-file-<%= entityType %>" accept=".pdf" class="hidden-input" onchange="handleDocUpload(this, '<%= entityType %>', '<%= entityId %>')">
+  </div>
+
+  <!-- Preview do arquivo -->
+  <div class="doc-upload-preview hidden" id="doc-preview-<%= entityType %>">
+    <div class="doc-preview-info">
+      <span class="doc-preview-icon">📄</span>
+      <div class="doc-preview-details">
+        <div id="doc-filename-<%= entityType %>" class="fw-600"></div>
+        <div id="doc-filesize-<%= entityType %>" class="text-sm text-muted"></div>
+      </div>
+      <button type="button" class="doc-preview-remove" onclick="removeDocFile('<%= entityType %>')" title="Remover">✕</button>
+    </div>
+  </div>
+
+  <!-- Status de processamento -->
+  <div class="doc-upload-status hidden" id="doc-status-<%= entityType %>">
+    <span class="doc-status-badge badge badge-info" id="doc-status-text-<%= entityType %>">
+      ⏳ Processando documento...
+    </span>
+  </div>
+
+  <!-- Resultado da extração -->
+  <div class="doc-upload-result hidden" id="doc-result-<%= entityType %>">
+  </div>
+</div>
+
+<script>
+function formatFileSize(bytes) {
+  if (bytes === 0) return '0 Bytes';
+  const k = 1024;
+  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+}
+
+function removeDocFile(entityType) {
+  event.stopPropagation();
+  document.getElementById('doc-preview-' + entityType).classList.add('hidden');
+  document.getElementById('doc-status-' + entityType).classList.add('hidden');
+  document.getElementById('doc-result-' + entityType).classList.add('hidden');
+  document.getElementById('doc-file-' + entityType).value = '';
+}
+
+async function handleDocUpload(input, entityType, entityId) {
+  const file = input.files[0];
+  if (!file) return;
+
+  // Mostrar preview
+  document.getElementById('doc-filename-' + entityType).textContent = file.name;
+  document.getElementById('doc-filesize-' + entityType).textContent = formatFileSize(file.size);
+  document.getElementById('doc-preview-' + entityType).classList.remove('hidden');
+
+  // Mostrar status
+  const statusDiv = document.getElementById('doc-status-' + entityType);
+  const statusText = document.getElementById('doc-status-text-' + entityType);
+  statusDiv.classList.remove('hidden');
+  statusText.innerHTML = '⏳ Processando documento...';
+  statusText.className = 'doc-status-badge badge badge-info';
+  input.disabled = true;
+
+  // Esconder resultado anterior
+  document.getElementById('doc-result-' + entityType).classList.add('hidden');
+
+  try {
+    const formData = new FormData();
+    formData.append(entityType === 'veiculo' ? 'crlv' : 'cnh', file);
+
+    const endpoint = entityType === 'veiculo'
+      ? '/admin/veiculos/extrair-crlv'
+      : '/admin/clientes/extrair-cnh';
+
+    const response = await fetch(endpoint, { method: 'POST', body: formData });
+    const result = await response.json();
+
+    statusDiv.classList.add('hidden');
+
+    if (result.success && result.dados) {
+      const d = result.dados;
+      let fieldsFilled = 0;
+
+      if (entityType === 'veiculo') {
+        if (d.placa) { document.querySelector('input[name="placa"]').value = d.placa.toUpperCase(); fieldsFilled++; }
+        if (d.chassi) { document.querySelector('input[name="chassi"]').value = d.chassi.toUpperCase(); fieldsFilled++; }
+        if (d.renavam) { document.querySelector('input[name="renavam"]').value = d.renavam; fieldsFilled++; }
+        if (d.marca) {
+          const marcaSelect = document.querySelector("select[name='marca']");
+          const marcaLower = d.marca.toLowerCase();
+          for (let opt of marcaSelect.options) {
+            if (opt.value.toLowerCase().includes(marcaLower) || marcaLower.includes(opt.value.toLowerCase())) {
+              marcaSelect.value = opt.value;
+              fieldsFilled++;
+              break;
+            }
+          }
+        }
+        if (d.modelo) { document.querySelector('input[name="modelo"]').value = d.modelo; fieldsFilled++; }
+        if (d.cor) { document.querySelector('input[name="cor"]').value = d.cor; fieldsFilled++; }
+        if (d.ano_fabricacao) { document.querySelector('input[name="ano"]').value = d.ano_fabricacao; fieldsFilled++; }
+      } else if (entityType === 'cliente') {
+        if (d.nome) { document.querySelector('input[name="nome"]').value = d.nome; fieldsFilled++; }
+        if (d.cpf) { document.querySelector('input[name="cpf"]').value = d.cpf; fieldsFilled++; }
+        if (d.rg) { document.querySelector('input[name="rg"]').value = d.rg; fieldsFilled++; }
+        if (d.numero_cnh) { document.querySelector('input[name="cnh"]').value = d.numero_cnh; fieldsFilled++; }
+        if (d.categoria) {
+          const catSelect = document.querySelector("select[name='cnh_categoria']");
+          for (let opt of catSelect.options) {
+            if (opt.value === d.categoria.toUpperCase()) {
+              catSelect.value = opt.value;
+              fieldsFilled++;
+              break;
+            }
+          }
+        }
+        if (d.validade) { document.querySelector('input[name="cnh_validade"]').value = d.validade; fieldsFilled++; }
+      }
+
+      // Mostrar resultado de sucesso
+      const resultDiv = document.getElementById('doc-result-' + entityType);
+      resultDiv.innerHTML = `
+        <div class="doc-result-success">
+          <span class="doc-result-icon">✅</span>
+          <div>
+            <strong style="color: #166534;">${fieldsFilled} campo(s) preenchido(s)!</strong>
+            <small style="color: var(--gray-600); display: block;">Revise os dados antes de salvar.</small>
+          </div>
+        </div>
+      `;
+      resultDiv.classList.remove('hidden');
+
+    } else {
+      const errorMsg = result.error || 'Nao foi possivel extrair os dados';
+      const isQuotaError = errorMsg.includes('429') || errorMsg.includes('quota') || errorMsg.includes('Too Many') || errorMsg.includes('RATE_LIMIT');
+
+      const resultDiv = document.getElementById('doc-result-' + entityType);
+      resultDiv.innerHTML = `
+        <div class="doc-result-${isQuotaError ? 'warning' : 'error'}">
+          <span class="doc-result-icon">${isQuotaError ? '⚠️' : '❌'}</span>
+          <div>
+            <strong style="color: ${isQuotaError ? '#92400e' : '#991b1b'};">${isQuotaError ? 'Limite de IA atingido' : 'Erro na extração'}</strong>
+            <small style="color: var(--gray-600); display: block;">${isQuotaError ? 'Tente mais tarde ou preencha os campos manualmente.' : errorMsg}</small>
+          </div>
+        </div>
+      `;
+      resultDiv.classList.remove('hidden');
+    }
+  } catch (err) {
+    statusDiv.classList.add('hidden');
+    const resultDiv = document.getElementById('doc-result-' + entityType);
+    resultDiv.innerHTML = `
+      <div class="doc-result-error">
+        <span class="doc-result-icon">❌</span>
+        <div>
+          <strong style="color: #991b1b;">Erro ao processar</strong>
+          <small style="color: var(--gray-600); display: block;">Tente novamente ou preencha manualmente.</small>
+        </div>
+      </div>
+    `;
+    resultDiv.classList.remove('hidden');
+    console.error(err);
+  } finally {
+    input.disabled = false;
+  }
+}
+
+// Drag and drop
+(function() {
+  const zone = document.getElementById('doc-upload-zone-<%= entityType %>');
+  if (!zone) return;
+
+  zone.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    this.classList.add('doc-upload-dragover');
+  });
+
+  zone.addEventListener('dragleave', function(e) {
+    e.preventDefault();
+    this.classList.remove('doc-upload-dragover');
+  });
+
+  zone.addEventListener('drop', function(e) {
+    e.preventDefault();
+    this.classList.remove('doc-upload-dragover');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      const input = document.getElementById('doc-file-<%= entityType %>');
+      input.files = files;
+      handleDocUpload(input, '<%= entityType %>', '<%= entityId %>');
+    }
+  });
+})();
+</script>
+
+<style>
+.doc-upload-zone {
+  margin: 16px 0;
+  padding: 20px;
+  border: 2px dashed var(--gray-300);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--gray-50) 0%, var(--white) 100%);
+  transition: all var(--transition);
+  cursor: pointer;
+}
+
+.doc-upload-zone:hover {
+  border-color: var(--primary);
+  background: linear-gradient(135deg, var(--primary-bg) 0%, var(--white) 100%);
+  box-shadow: 0 4px 12px rgba(0, 200, 83, 0.1);
+}
+
+.doc-upload-zone.doc-upload-dragover {
+  border-color: var(--primary);
+  background: var(--primary-bg);
+  transform: scale(1.01);
+  box-shadow: 0 8px 24px rgba(0, 200, 83, 0.15);
+}
+
+.doc-upload-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.doc-upload-icon {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.doc-upload-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.doc-upload-preview {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--gray-100);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gray-200);
+}
+
+.doc-preview-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.doc-preview-icon {
+  font-size: 1.5rem;
+}
+
+.doc-preview-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.doc-preview-remove {
+  background: none;
+  border: none;
+  color: var(--gray-400);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition);
+}
+
+.doc-preview-remove:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.doc-upload-status {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.doc-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.doc-upload-result {
+  margin-top: 10px;
+}
+
+.doc-result-success,
+.doc-result-warning,
+.doc-result-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+}
+
+.doc-result-success {
+  background: var(--success-bg);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+}
+
+.doc-result-warning {
+  background: var(--warning-bg);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.doc-result-error {
+  background: var(--danger-bg);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+}
+
+.doc-result-icon {
+  font-size: 1.5rem;
+}
+
+.hidden { display: none !important; }
+</style>

@@ -1,0 +1,33 @@
+<%- include('partials/head') %>
+<body>
+  <div class="login-container">
+    <div class="login-box">
+      <div class="login-logo">
+        <h1>⚡ LUMINA</h1>
+        <p>Locadora de Veículos Elétricos</p>
+      </div>
+
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="error-msg"><%= error %></div>
+      <% } %>
+
+      <form method="POST" action="/login">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required placeholder="seu@email.com" autofocus autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label for="password">Senha</label>
+          <input type="password" id="password" name="password" required placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn-login">Entrar</button>
+      </form>
+
+      <div class="login-footer">
+        <p>Não tem conta? <a href="/contato">Cadastre-se</a></p>
+        <p class="login-whatsapp">ou entre em contato pelo <a href="https://wa.me/5521990135212" target="_blank">WhatsApp</a></p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

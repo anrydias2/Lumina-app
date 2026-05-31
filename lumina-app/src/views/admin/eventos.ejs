@@ -1,0 +1,77 @@
+<%- include('../partials/admin-layout', {
+  title: 'Central de Eventos',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <h2>
+    Central de Eventos
+    <% if (naoluidos > 0) { %><span class="badge badge-danger badge-sm ml-2"><%= naoluidos %> novo(s)</span><% } %>
+  </h2>
+  <form method="POST" action="/admin/eventos/marcar-todos-lidos" class="d-inline">
+    <button type="submit" class="btn btn-outline btn-sm">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      Marcar todos como lidos
+    </button>
+  </form>
+</div>
+
+<div class="table-container">
+  <!-- Filtros -->
+  <div class="filter-bar">
+    <span class="filter-label">Tipo:</span>
+    <select name="tipo" onchange="window.location='/admin/eventos?tipo='+this.value+'&lido=<%= filtros.lido %>'" class="form-select-sm">
+      <option value="">Todos</option>
+      <% ['pagamento','contrato','bloqueio','manutencao','vencimento','chamado','sistema'].forEach(t => { %>
+        <option value="<%= t %>" <%= filtros.tipo === t ? 'selected' : '' %>><%= t.charAt(0).toUpperCase() + t.slice(1) %></option>
+      <% }) %>
+    </select>
+    <span class="filter-label ml-2">Status:</span>
+    <select name="lido" onchange="window.location='/admin/eventos?tipo=<%= filtros.tipo %>&lido='+this.value" class="form-select-sm">
+      <option value="">Todos</option>
+      <option value="nao" <%= filtros.lido === 'nao' ? 'selected' : '' %>>Não lidos</option>
+      <option value="sim" <%= filtros.lido === 'sim' ? 'selected' : '' %>>Lidos</option>
+    </select>
+    <a href="/admin/eventos" class="btn btn-outline btn-sm ml-auto">Limpar</a>
+  </div>
+
+  <% if (eventos.length === 0) { %>
+    <div class="empty-state"><div class="empty-text">Nenhum evento registrado</div></div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr><th>Status</th><th>Tipo</th><th>Mensagem</th><th>Entidade</th><th>Data</th><th class="text-right">Ações</th></tr>
+        </thead>
+        <tbody>
+          <% eventos.forEach(e => { %>
+          <tr class="<%= !e.lido ? 'row-unread' : 'row-read' %>">
+            <td>
+              <% if (!e.lido) { %><span class="text-info">●</span><% } else { %><span class="text-muted">○</span><% } %>
+            </td>
+            <td>
+              <% const tipoLabels = {pagamento:'Pagamento',contrato:'Contrato',bloqueio:'Bloqueio',manutencao:'Manutenção',vencimento:'Vencimento',chamado:'Chamado',sistema:'Sistema'} %>
+              <% const tipoColors = {pagamento:'success',contrato:'info',bloqueio:'danger',manutencao:'warning',vencimento:'danger',chamado:'info',sistema:'secondary'} %>
+              <span class="badge badge-<%= tipoColors[e.tipo] || 'secondary' %>"><%= tipoLabels[e.tipo] || e.tipo %></span>
+            </td>
+            <td><%= e.mensagem %></td>
+            <td><%= e.entity_type %><%= e.entity_id ? ' #' + e.entity_id : '' %></td>
+            <td><%= new Date(e.created_at).toLocaleDateString('pt-BR') %> <%= new Date(e.created_at).toLocaleTimeString('pt-BR') %></td>
+            <td class="text-right">
+              <% if (!e.lido) { %>
+                <form method="POST" action="/admin/eventos/<%= e.id %>/marcar-lido" class="d-inline">
+                  <button type="submit" class="btn btn-sm btn-ghost" title="Marcar como lido">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                  </button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/admin-layout-close')%>

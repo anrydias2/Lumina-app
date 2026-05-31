@@ -1,0 +1,93 @@
+<%- include('../partials/head', { title: 'Meu Contrato', extra_css: '/css/cliente-pages.css?v=1' }) %>
+<body>
+<%- include('../partials/cliente-sidebar') %>
+<div class="app-layout">
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburgerBtn">☰</button>
+        <h1>Meu Contrato</h1>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <% if (typeof locacoes !== 'undefined' && locacoes.length > 1) { %>
+      <%- include('../partials/locacao-seletor', { locacoes: typeof locacoes !== 'undefined' ? locacoes : [], locacaoIdSelecionado: typeof locacaoIdSelecionado !== 'undefined' ? locacaoIdSelecionado : null, basePath: '/cliente/contrato' }) %>
+      <% } %>
+
+      <% if (!contrato) { %>
+        <div class="card">
+          <div class="empty-state">
+            <div class="empty-icon">📄</div>
+            <h3 class="empty-text">Nenhum contrato ativo</h3>
+            <p class="text-muted">Você não possui contrato ativo no momento.</p>
+          </div>
+        </div>
+      <% } else { %>
+
+        <!-- Status do contrato -->
+        <div class="card contrato-status contrato-status--<%= contrato.status === 'ativa' ? 'ok' : 'warn' %>">
+          <div class="card-body contrato-status-inner">
+            <div>
+              <h3>Contrato #<%= contrato.id %></h3>
+              <span class="badge badge-<%= contrato.status === 'ativa' ? 'success' : 'danger' %>"><%= contrato.status === 'ativa' ? 'Ativo' : contrato.status %></span>
+            </div>
+            <% if (diasRestantes !== null) { %>
+              <div class="contrato-dias">
+                <div class="contrato-dias-num <%= diasRestantes <= 7 ? 'text-danger' : 'text-success' %>"><%= diasRestantes %></div>
+                <small class="text-muted">dias restantes</small>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Dados do contrato -->
+        <div class="cards-grid">
+          <div class="card">
+            <div class="card-header"><h4>Período</h4></div>
+            <div class="card-body">
+              <div class="info-row"><span class="info-row-label">Início</span><span class="info-row-value"><%= contrato.data_inicio ? new Date(contrato.data_inicio+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></span></div>
+              <div class="info-row"><span class="info-row-label">Término</span><span class="info-row-value"><%= contrato.data_fim_prevista ? new Date(contrato.data_fim_prevista+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></span></div>
+              <% if (contrato.data_assinatura) { %>
+              <div class="info-row"><span class="info-row-label">Assinado em</span><span class="info-row-value"><%= new Date(contrato.data_assinatura).toLocaleDateString('pt-BR') %></span></div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h4>Valores</h4></div>
+            <div class="card-body">
+              <div class="info-row"><span class="info-row-label">Semanal</span><span class="info-row-value">R$ <%= contrato.valor_semanal ? parseFloat(contrato.valor_semanal).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '—' %></span></div>
+              <div class="info-row"><span class="info-row-label">Caução</span><span class="info-row-value">R$ <%= contrato.caucao ? parseFloat(contrato.caucao).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '—' %></span></div>
+              <div class="info-row"><span class="info-row-label">Caução Pago</span><span class="info-row-value">R$ <%= contrato.caucao_pago ? parseFloat(contrato.caucao_pago).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '0,00' %></span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><h4>Veículo</h4></div>
+            <div class="card-body">
+              <div class="info-row"><span class="info-row-label">Modelo</span><span class="info-row-value"><%= contrato.veiculo_modelo || '—' %></span></div>
+              <div class="info-row"><span class="info-row-label">Placa</span><span class="info-row-value"><%= contrato.veiculo_placa || '—' %></span></div>
+              <div class="info-row"><span class="info-row-label">KM Inicial</span><span class="info-row-value"><%= contrato.km_inicial ? parseInt(contrato.km_inicial).toLocaleString('pt-BR') : '—' %></span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ações -->
+        <div class="card">
+          <div class="card-header"><h4>Ações</h4></div>
+          <div class="card-body">
+            <div class="btn-group">
+              <a href="/cliente/renovacao" class="btn btn-primary">Solicitar Renovação</a>
+              <a href="/cliente/suporte" class="btn btn-outline">Abrir Chamado</a>
+            </div>
+          </div>
+        </div>
+      <% } %>
+
+    </div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+</body>
+</html>

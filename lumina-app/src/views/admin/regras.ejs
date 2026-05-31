@@ -1,0 +1,129 @@
+<%- include('../partials/admin-layout', {
+  title: 'Regras Automáticas',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <h2>Regras Automáticas</h2>
+  <button type="button" onclick="document.getElementById('regraModal').classList.add('active')" class="btn btn-primary btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Nova Regra
+  </button>
+</div>
+
+<div class="table-container">
+  <% if (regras.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-text">Nenhuma regra configurada</div>
+      <p class="empty-sub">Regras automáticas permitem que o sistema reaja a eventos sem intervenção manual.</p>
+    </div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Nome</th>
+            <th>Trigger</th>
+            <th>Condição</th>
+            <th>Ação</th>
+            <th>Criada em</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% regras.forEach(r => { %>
+          <tr>
+            <td><% if (r.ativa) { %><span class="badge badge-success">Ativa</span><% } else { %><span class="badge badge-secondary">Inativa</span><% } %></td>
+            <td><strong><%= r.nome %></strong></td>
+            <td><span class="badge badge-info"><%= r.evento_trigger %></span></td>
+            <td><%= r.condicao ? JSON.stringify(r.condicao).substring(0,50) : '—' %></td>
+            <td><span class="badge badge-warning"><%= r.acao %></span></td>
+            <td><%= new Date(r.created_at).toLocaleDateString('pt-BR') %></td>
+            <td class="text-right">
+              <div class="table-actions">
+                <form method="POST" action="/admin/regras/<%= r.id %>/toggle" style="display:inline">
+                  <button type="submit" class="btn btn-sm btn-outline" title="<%= r.ativa ? 'Desativar' : 'Ativar' %>">
+                    <% if (r.ativa) { %>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                    <% } else { %>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    <% } %>
+                  </button>
+                </form>
+                <form method="POST" action="/admin/regras/<%= r.id %>/excluir" style="display:inline" onsubmit="return confirm('Excluir esta regra?')">
+                  <button type="submit" class="btn btn-sm btn-danger" title="Excluir">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<!-- Modal Nova Regra -->
+<div class="modal-overlay" id="regraModal">
+  <div class="modal-box modal-lg">
+    <div class="modal-header">
+      <h3>Nova Regra Automática</h3>
+      <button type="button" class="modal-close" onclick="document.getElementById('regraModal').classList.remove('active')">&times;</button>
+    </div>
+    <form method="POST" action="/admin/regras/nova">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Nome da Regra <span class="required">*</span></label>
+          <input type="text" name="nome" required placeholder="Ex: Bloquear por atraso > 7 dias">
+        </div>
+        <div class="form-group">
+          <label>Evento Trigger <span class="required">*</span></label>
+          <select name="evento_trigger" required>
+            <option value="">Selecione...</option>
+            <option value="pagamento_atrasado">Pagamento Atrasado</option>
+            <option value="vencimento_proximo">Vencimento Próximo</option>
+            <option value="km_manutencao">KM Manutenção</option>
+            <option value="chamado_aberto">Chamado Aberto</option>
+            <option value="contrato_criado">Contrato Criado</option>
+            <option value="cliente_cadastrado">Cliente Cadastrado</option>
+          </select>
+        </div>
+        <div class="form-group full-width">
+          <label>Descrição</label>
+          <input type="text" name="descricao" placeholder="Descreva o que esta regra faz...">
+        </div>
+        <div class="form-group full-width">
+          <label>Condição (JSON)</label>
+          <textarea name="condicao" rows="2" placeholder='{"dias_atraso": 7, "valor_minimo": 100}'></textarea>
+          <small class="text-muted">Condição em JSON para ativar a regra</small>
+        </div>
+        <div class="form-group">
+          <label>Ação <span class="required">*</span></label>
+          <select name="acao" required>
+            <option value="">Selecione...</option>
+            <option value="bloquear_veiculo">Bloquear Veículo</option>
+            <option value="enviar_alerta">Enviar Alerta</option>
+            <option value="criar_chamado">Criar Chamado</option>
+            <option value="notificar_admin">Notificar Admin</option>
+            <option value="gerar_evento">Gerar Evento</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Parâmetros da Ação (JSON)</label>
+          <input type="text" name="acao_params" placeholder='{"motivo": "Atraso > 7 dias"}'>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Criar Regra</button>
+        <button type="button" onclick="document.getElementById('regraModal').classList.remove('active')" class="btn btn-outline">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>document.addEventListener('keydown',function(e){if(e.key==='Escape')document.getElementById('regraModal').classList.remove('active')});</script>
+
+<%- include('../partials/admin-layout-close') %>

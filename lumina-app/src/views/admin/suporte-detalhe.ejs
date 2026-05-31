@@ -1,0 +1,92 @@
+<%- include('../partials/admin-layout', {
+  title: 'Chamado #' + chamado.id,
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="suporte-grid">
+  <!-- Detalhes -->
+  <div class="table-container mb-0">
+    <div class="table-header table-header-flex">
+      <h2>Chamado #<%= chamado.id %></h2>
+      <div class="btn-group-sm">
+        <% if (chamado.status === 'aberto' && chamado.prioridade === 'urgente') { %><span class="badge badge-danger">URGENTE</span><% } %>
+        <% const sC = {aberto:'danger',em_andamento:'warning',resolvido:'success',cancelado:'secondary'} %>
+        <span class="badge badge-<%= sC[chamado.status] || 'secondary' %>"><%= chamado.status === 'aberto' ? 'Aberto' : chamado.status === 'em_andamento' ? 'Em Andamento' : chamado.status === 'resolvido' ? 'Resolvido' : 'Cancelado' %></span>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3 class="mb-2"><%= chamado.assunto %></h3>
+      <div class="btn-group-sm mb-4">
+        <span class="badge badge-<%= chamado.tipo === 'reclamacao' ? 'danger' : chamado.tipo === 'manutencao' ? 'warning' : 'info' %>"><%= chamado.tipo %></span>
+        <span class="badge badge-<%= chamado.prioridade === 'urgente' ? 'danger' : chamado.prioridade === 'alta' ? 'warning' : chamado.prioridade === 'media' ? 'info' : 'success' %>"><%= chamado.prioridade %></span>
+      </div>
+      <div class="suporte-desc">
+        <p><%= chamado.descricao %></p>
+      </div>
+      <% if (chamado.resposta) { %>
+        <div class="suporte-resposta">
+          <strong class="text-success">Resposta:</strong>
+          <p class="mt-2"><%= chamado.resposta %></p>
+          <% if (chamado.data_resposta) { %><small class="text-muted">Respondido em <%= new Date(chamado.data_resposta).toLocaleDateString('pt-BR') %> às <%= new Date(chamado.data_resposta).toLocaleTimeString('pt-BR') %></small><% } %>
+        </div>
+      <% } %>
+      <% if (chamado.status !== 'resolvido' && chamado.status !== 'cancelado') { %>
+        <form method="POST" action="/admin/suporte/<%= chamado.id %>/responder">
+          <div class="form-group">
+            <label>Resposta</label>
+            <textarea name="resposta" rows="4" placeholder="Digite a resposta..."></textarea>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Status</label>
+              <select name="status" required>
+                <option value="aberto" <%= chamado.status === 'aberto' ? 'selected' : '' %>>Aberto</option>
+                <option value="em_andamento" <%= chamado.status === 'em_andamento' ? 'selected' : '' %>>Em Andamento</option>
+                <option value="resolvido">Resolvido</option>
+                <option value="cancelado">Cancelado</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Responsável</label>
+              <select name="responsavel_id">
+                <option value="">Não atribuído</option>
+                <% responsaveis.forEach(r => { %><option value="<%= r.id %>" <%= chamado.responsavel_id == r.id ? 'selected' : '' %>><%= r.nome %></option><% }) %>
+              </select>
+            </div>
+          </div>
+          <div class="form-actions mt-4">
+            <button type="submit" class="btn btn-primary">Enviar Resposta</button>
+          </div>
+        </form>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="suporte-sidebar">
+    <div class="card mb-4">
+      <div class="card-header"><h3>Cliente</h3></div>
+      <div class="card-body">
+        <div class="info-row"><span class="label">Nome</span><span class="value"><%= chamado.cliente_nome || '—' %></span></div>
+        <div class="info-row"><span class="label">Telefone</span><span class="value"><%= chamado.cliente_telefone || '—' %></span></div>
+        <div class="info-row"><span class="label">Email</span><span class="value"><%= chamado.cliente_email || '—' %></span></div>
+      </div>
+    </div>
+    <div class="card mb-4">
+      <div class="card-header"><h3>Informações</h3></div>
+      <div class="card-body">
+        <div class="info-row"><span class="label">Criado em</span><span class="value"><%= new Date(chamado.created_at).toLocaleDateString('pt-BR') %> <%= new Date(chamado.created_at).toLocaleTimeString('pt-BR') %></span></div>
+        <div class="info-row"><span class="label">Responsável</span><span class="value"><%= chamado.responsavel_nome || 'Não atribuído' %></span></div>
+        <% if (chamado.data_resposta) { %><div class="info-row"><span class="label">Respondido</span><span class="value"><%= new Date(chamado.data_resposta).toLocaleDateString('pt-BR') %></span></div><% } %>
+      </div>
+    </div>
+    <form method="POST" action="/admin/suporte/<%= chamado.id %>/excluir" onsubmit="return confirm('Tem certeza que deseja excluir este chamado?')">
+      <button type="submit" class="btn btn-outline btn-block btn-danger-outline">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Excluir Chamado
+      </button>
+    </form>
+  </div>
+</div>
+
+<%- include('../partials/admin-layout-close')%>

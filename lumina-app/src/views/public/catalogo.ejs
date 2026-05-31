@@ -1,0 +1,159 @@
+<%- include('../partials/public-layout', { title: 'Catálogo de Veículos — Lumina Mobilidade', extra_css: '/css/catalogo.css?v=1' }) %>
+
+<div class="cat-page">
+  <div class="cat-layout">
+
+    <!-- ===== SIDEBAR FILTROS (Desktop) ===== -->
+    <aside class="cat-filters">
+      <%- include('../partials/catalogo-filtros', { filtros: typeof filtros !== 'undefined' ? filtros : {}, cores: typeof cores !== 'undefined' ? cores : [] }) %>
+    </aside>
+
+    <!-- ===== CATÁLOGO PRINCIPAL ===== -->
+    <main>
+      <!-- Toggle mobile -->
+      <button class="btn btn-outline cat-mobile-toggle" onclick="document.getElementById('catMobileDrawer').classList.add('open');document.body.style.overflow='hidden'">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        Filtros e Ordenação
+      </button>
+
+      <!-- Drawer mobile -->
+      <div class="cat-mobile-drawer" id="catMobileDrawer" onclick="if(event.target===this){this.classList.remove('open');document.body.style.overflow=''}">
+        <div class="cat-mobile-drawer-inner">
+          <div class="cat-mobile-drawer-header">
+            <span class="cat-filter-title cat-filter-title-mobile">Filtros</span>
+            <button onclick="document.getElementById('catMobileDrawer').classList.remove('open');document.body.style.overflow=''">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+          <div class="cat-mobile-drawer-body">
+            <%- include('../partials/catalogo-filtros', { filtros: typeof filtros !== 'undefined' ? filtros : {}, cores: typeof cores !== 'undefined' ? cores : [], mobile: true }) %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="cat-toolbar">
+        <div class="cat-count">
+          <strong><%= veiculos.length %></strong> veículo<%= veiculos.length !== 1 ? 's' : '' %> encontrado<%= veiculos.length !== 1 ? 's' : '' %>
+        </div>
+        <form method="GET" action="/catalogo" class="cat-sort">
+          <% if (typeof filtros !== 'undefined') { %>
+            <% ['busca','categoria','modelo','cor','preco_min','preco_max','ano','estado'].forEach(k => { %>
+              <% if (filtros[k]) { %><input type="hidden" name="<%= k %>" value="<%= filtros[k] %>"><% } %>
+            <% }) %>
+          <% } %>
+          <label>Ordenar:</label>
+          <select name="ordenar" onchange="this.form.submit()">
+            <option value="relevancia" <%= typeof filtros !== 'undefined' && filtros.ordenar === 'relevancia' ? 'selected' : '' %>>Relevância</option>
+            <option value="preco_asc" <%= typeof filtros !== 'undefined' && filtros.ordenar === 'preco_asc' ? 'selected' : '' %>>Menor Preço</option>
+            <option value="preco_desc" <%= typeof filtros !== 'undefined' && filtros.ordenar === 'preco_desc' ? 'selected' : '' %>>Maior Preço</option>
+            <option value="modelo_asc" <%= typeof filtros !== 'undefined' && filtros.ordenar === 'modelo_asc' ? 'selected' : '' %>>A-Z</option>
+            <option value="modelo_desc" <%= typeof filtros !== 'undefined' && filtros.ordenar === 'modelo_desc' ? 'selected' : '' %>>Z-A</option>
+            <option value="ano_desc" <%= typeof filtros !== 'undefined' && filtros.ordenar === 'ano_desc' ? 'selected' : '' %>>Mais Recente</option>
+            <option value="km_asc" <%= typeof filtros !== 'undefined' && filtros.ordenar === 'km_asc' ? 'selected' : '' %>>Menor KM</option>
+          </select>
+        </form>
+      </div>
+
+      <!-- Filtros ativos -->
+      <% if (typeof filtros !== 'undefined' && (filtros.busca || filtros.categoria || filtros.modelo || filtros.cor || filtros.preco_min || filtros.preco_max || filtros.ano || filtros.estado)) { %>
+      <div class="cat-active-filters">
+        <% if (filtros.busca) { %><span class="cat-filter-tag">"<%= filtros.busca %>" <a href="/catalogo?<% Object.keys(filtros).filter(k=>k!=='busca').forEach(k=>{ %><%= k %>=<%= filtros[k] %><% }) %>">×</a></span><% } %>
+        <% if (filtros.categoria) { %><span class="cat-filter-tag"><%= filtros.categoria.charAt(0).toUpperCase() + filtros.categoria.slice(1) %> <a href="/catalogo?<% Object.keys(filtros).filter(k=>k!=='categoria').forEach(k=>{ %><%= k %>=<%= filtros[k] %><% }) %>">×</a></span><% } %>
+        <% if (filtros.modelo) { %><span class="cat-filter-tag"><%= filtros.modelo.replace(/-/g,' ').replace(/\b\w/g,l=>l.toUpperCase()) %> <a href="/catalogo?<% Object.keys(filtros).filter(k=>k!=='modelo').forEach(k=>{ %><%= k %>=<%= filtros[k] %><% }) %>">×</a></span><% } %>
+        <% if (filtros.cor) { %><span class="cat-filter-tag"><%= filtros.cor %> <a href="/catalogo?<% Object.keys(filtros).filter(k=>k!=='cor').forEach(k=>{ %><%= k %>=<%= filtros[k] %><% }) %>">×</a></span><% } %>
+        <% if (filtros.preco_min || filtros.preco_max) { %><span class="cat-filter-tag">R$ <%= filtros.preco_min||'0' %> - R$ <%= filtros.preco_max||'∞' %> <a href="/catalogo?<% Object.keys(filtros).filter(k=>k!=='preco_min'&&k!=='preco_max').forEach(k=>{ %><%= k %>=<%= filtros[k] %><% }) %>">×</a></span><% } %>
+        <% if (filtros.ano) { %><span class="cat-filter-tag"><%= filtros.ano %> <a href="/catalogo?<% Object.keys(filtros).filter(k=>k!=='ano').forEach(k=>{ %><%= k %>=<%= filtros[k] %><% }) %>">×</a></span><% } %>
+        <% if (filtros.estado) { %><span class="cat-filter-tag"><%= filtros.estado === 'disponivel' ? 'Disponível' : filtros.estado === 'locado' ? 'Locado' : filtros.estado %> <a href="/catalogo?<% Object.keys(filtros).filter(k=>k!=='estado').forEach(k=>{ %><%= k %>=<%= filtros[k] %><% }) %>">×</a></span><% } %>
+        <a href="/catalogo" class="cat-clear-all">Limpar todos</a>
+      </div>
+      <% } %>
+
+      <!-- Grid de Veículos -->
+      <div class="cat-vehicle-grid">
+        <% if (veiculos.length === 0) { %>
+          <div class="cat-empty">
+            <div class="cat-empty-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+            <h3>Nenhum veículo encontrado</h3>
+            <p>Tente ajustar os filtros ou <a href="/catalogo">ver todos os veículos</a>.</p>
+          </div>
+        <% } %>
+        <% veiculos.forEach(v => {
+          const precoSemanal = parseFloat(v.valor_semanal) || 0;
+          const precoMensal = precoSemanal * 4.33;
+        %>
+        <div class="cat-vehicle-card">
+          <div class="cat-vehicle-image">
+            <% if (v.foto_principal_url) { %>
+              <img src="<%= v.foto_principal_url %>" alt="<%= v.modelo %>">
+            <% } else { %>
+              <span class="cat-vehicle-placeholder"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M7 17h10"/></svg></span>
+            <% } %>
+            <% if (v.categoria_veiculo) { %>
+              <span class="cat-categoria"><%= v.categoria_veiculo.toUpperCase() %></span>
+            <% } %>
+            <% if (v.estado === 'disponivel') { %>
+              <span class="cat-status cat-status-disponivel">Disponível</span>
+            <% } else if (v.estado === 'locado') { %>
+              <span class="cat-status cat-status-locado">Locado</span>
+            <% } else if (v.estado === 'manutencao') { %>
+              <span class="cat-status cat-status-manutencao">Manutenção</span>
+            <% } else if (v.estado === 'reservado') { %>
+              <span class="cat-status cat-status-reservado">Reservado</span>
+            <% } %>
+          </div>
+          <div class="cat-vehicle-body">
+            <h3><%= v.marca ? v.marca + ' ' : '' %><%= v.modelo %></h3>
+            <div class="cat-vehicle-specs">
+              <% if (v.ano) { %><span><%= v.ano %></span><% } %>
+              <% if (v.cor) { %><span><%= v.cor %></span><% } %>
+              <% if (v.autonomia) { %><span>Bateria: <%= v.autonomia %></span><% } %>
+              <% if (v.cambio === 'automatico') { %><span>Automático</span><% } %>
+              <% if (v.km_rodado) { %><span><%= parseInt(v.km_rodado).toLocaleString('pt-BR') %> km</span><% } %>
+            </div>
+            <% if (v.categorias_uber) { %>
+            <div class="cat-vehicle-uber">
+              <% v.categorias_uber.split(',').forEach(cat => { %>
+                <span class="badge badge-info cat-uber-badge"><%= cat.trim() %></span>
+              <% }) %>
+            </div>
+            <% } %>
+            <div class="cat-vehicle-footer">
+              <div class="cat-vehicle-price">
+                <% if (precoSemanal > 0) { %>
+                  <div class="cat-price-main">R$ <%= precoSemanal.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %><small>/sem</small></div>
+                  <div class="cat-price-monthly">~R$ <%= precoMensal.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %>/mês</div>
+                  <% if (v.valor_caucao && v.valor_caucao > 0) { %>
+                    <div class="cat-price-caucao">Caução: R$ <%= parseFloat(v.valor_caucao).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></div>
+                  <% } %>
+                <% } else { %>
+                  <small class="cat-price-consulta">Sob consulta</small>
+                <% } %>
+              </div>
+              <a href="/veiculo/<%= v.id %>" class="btn btn-primary btn-sm">Ver Detalhes</a>
+            </div>
+          </div>
+        </div>
+        <% }) %>
+      </div>
+
+      <!-- CTA -->
+      <% if (veiculos.length > 0) { %>
+      <section class="cat-cta">
+        <h2>Não encontrou o que procura?</h2>
+        <p>Entre na fila de espera e seja avisado quando novos veículos chegarem.</p>
+        <a href="/#fila-espera" class="btn btn-whatsapp">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          Fila de Espera
+        </a>
+      </section>
+      <% } %>
+    </main>
+  </div>
+</div>
+
+<footer class="cat-footer">
+  <p>© 2026 Lumina Mobilidade. Todos os direitos reservados.</p>
+</footer>
+
+

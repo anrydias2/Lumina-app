@@ -1,0 +1,411 @@
+<%- include('../partials/admin-layout', {
+  title: 'Modelos de Contrato por Categoria',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <div>
+    <h2>Modelos de Contrato — Categorias & Garantias</h2>
+    <p class="text-muted text-sm">Gerencie os modelos de contrato para cada categoria e tipo de garantia. Os valores são pré-preenchidos conforme tabela, mas podem ser editados pelo administrador.</p>
+  </div>
+</div>
+
+<!-- Abas de Categoria -->
+<div class="tabs-container mb-5">
+  <div class="tabs-header">
+    <button class="tab-btn active" onclick="switchTab('locacao_padrao', this)" data-tab="locacao_padrao">
+      🏠 Locação Padrão
+    </button>
+    <button class="tab-btn" onclick="switchTab('locacao_compra', this)" data-tab="locacao_compra">
+      🔑 Locação + Compra
+    </button>
+  </div>
+
+  <!-- Conteúdo: Locação Padrão -->
+  <div id="tab-locacao_padrao" class="tab-content active">
+    <div class="garantia-sections">
+      <% ['fiador','avalista','sem_garantia'].forEach(g => {
+        const gLabel = g === 'fiador' ? 'Fiador' : g === 'avalista' ? 'Avalista' : 'Sem Garantia';
+        const gIcon = g === 'fiador' ? '🤝' : g === 'avalista' ? '📋' : '🔓';
+        const gClass = g === 'fiador' ? 'success' : g === 'avalista' ? 'info' : 'warning';
+      %>
+        <div class="card mb-4">
+          <div class="card-header card-header-<%= gClass %>">
+            <h3><%= gIcon %> Garantia: <%= gLabel %></h3>
+            <span class="badge badge-<%= gClass %>">
+              <%= modelos.filter(m => m.categoria === 'locacao_padrao' && m.garantia === g).length %> veículos
+            </span>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-striped table-hover modelos-table">
+                <thead>
+                  <tr>
+                    <th>Veículo</th>
+                    <th class="text-right">Valor Semanal</th>
+                    <th class="text-right">Caução Inicial</th>
+                    <th class="text-center">Parcelas</th>
+                    <th class="text-right">Caução Total</th>
+                    <th class="text-right">Prazo (sem)</th>
+                    <th class="text-center">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% modelos.filter(m => m.categoria === 'locacao_padrao' && m.garantia === g).forEach(m => { %>
+                    <tr data-id="<%= m.id %>">
+                      <td><strong><%= m.veiculo_nome %></strong></td>
+                      <td class="text-right valor-semanal">R$ <%= Number(m.valor_semanal).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></td>
+                      <td class="text-right caucao-inicial">R$ <%= Number(m.caucao_inicial).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></td>
+                      <td class="text-center parcelas">
+                        <% if (m.parcelas_quantidade > 0) { %>
+                          <span class="badge badge-info"><%= m.parcelas_quantidade %>× R$ <%= Number(m.parcelas_valor).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></span>
+                        <% } else { %>
+                          <span class="text-muted">—</span>
+                        <% } %>
+                      </td>
+                      <td class="text-right caucao-total"><strong>R$ <%= Number(m.caucao_total).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></strong></td>
+                      <td class="text-right prazo"><%= m.prazo_caucao_semanas %> sem</td>
+                      <td class="text-center">
+                        <button class="btn btn-sm btn-outline btn-edit" onclick="editModelo(<%= m.id %>, this)" title="Editar valores">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <!-- Conteúdo: Locação + Compra -->
+  <div id="tab-locacao_compra" class="tab-content">
+    <div class="garantia-sections">
+      <% ['fiador','avalista','sem_garantia'].forEach(g => {
+        const gLabel = g === 'fiador' ? 'Fiador' : g === 'avalista' ? 'Avalista' : 'Sem Garantia';
+        const gIcon = g === 'fiador' ? '🤝' : g === 'avalista' ? '📋' : '🔓';
+        const gClass = g === 'fiador' ? 'success' : g === 'avalista' ? 'info' : 'warning';
+      %>
+        <div class="card mb-4">
+          <div class="card-header card-header-<%= gClass %>">
+            <h3><%= gIcon %> Garantia: <%= gLabel %></h3>
+            <span class="badge badge-<%= gClass %>">
+              <%= modelos.filter(m => m.categoria === 'locacao_compra' && m.garantia === g).length %> veículos
+            </span>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-striped table-hover modelos-table">
+                <thead>
+                  <tr>
+                    <th>Veículo</th>
+                    <th class="text-right">Valor Semanal</th>
+                    <th class="text-right">Caução Inicial</th>
+                    <th class="text-center">Parcelas</th>
+                    <th class="text-right">Caução Total</th>
+                    <th class="text-right">Prazo (sem)</th>
+                    <th class="text-center">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% modelos.filter(m => m.categoria === 'locacao_compra' && m.garantia === g).forEach(m => { %>
+                    <tr data-id="<%= m.id %>">
+                      <td><strong><%= m.veiculo_nome %></strong></td>
+                      <td class="text-right valor-semanal">R$ <%= Number(m.valor_semanal).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></td>
+                      <td class="text-right caucao-inicial">R$ <%= Number(m.caucao_inicial).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></td>
+                      <td class="text-center parcelas">
+                        <% if (m.parcelas_quantidade > 0) { %>
+                          <span class="badge badge-info"><%= m.parcelas_quantidade %>× R$ <%= Number(m.parcelas_valor).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></span>
+                        <% } else { %>
+                          <span class="text-muted">—</span>
+                        <% } %>
+                      </td>
+                      <td class="text-right caucao-total"><strong>R$ <%= Number(m.caucao_total).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></strong></td>
+                      <td class="text-right prazo"><%= m.prazo_caucao_semanas %> sem</td>
+                      <td class="text-center">
+                        <button class="btn btn-sm btn-outline btn-edit" onclick="editModelo(<%= m.id %>, this)" title="Editar valores">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+
+<!-- Grid Resumo Comparativo -->
+<div class="card mt-5">
+  <div class="card-header">
+    <h3>📊 Resumo Comparativo — Todas as Categorias</h3>
+  </div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table class="table table-bordered table-compact" id="resumoComparativo">
+        <thead>
+          <tr>
+            <th rowspan="2" class="align-middle">Veículo</th>
+            <th colspan="3" class="text-center">Locação Padrão</th>
+            <th colspan="3" class="text-center">Locação + Compra</th>
+          </tr>
+          <tr>
+            <th class="text-right">Fiador</th>
+            <th class="text-right">Avalista</th>
+            <th class="text-right">Sem Garantia</th>
+            <th class="text-right">Fiador</th>
+            <th class="text-right">Avalista</th>
+            <th class="text-right">Sem Garantia</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% 
+          const veiculos = [...new Set(modelos.map(m => m.veiculo_nome))];
+          const categorias = ['locacao_padrao', 'locacao_compra'];
+          const garantias = ['fiador', 'avalista', 'sem_garantia'];
+          veiculos.forEach(v => { %>
+            <tr>
+              <td><strong><%= v %></strong></td>
+              <% categorias.forEach(cat => { 
+                garantias.forEach(gar => {
+                  const item = modelos.find(m => m.veiculo_nome === v && m.categoria === cat && m.garantia === gar);
+              %>
+                <td class="text-right">
+                  <% if (item) { %>
+                    <div class="compact-valor">R$ <%= Number(item.caucao_total).toLocaleString('pt-BR', {minimumFractionDigits: 0}) %></div>
+                    <div class="compact-label">R$ <%= Number(item.valor_semanal).toLocaleString('pt-BR', {minimumFractionDigits: 0 }) %>/sem</div>
+                  <% } else { %>
+                    <span class="text-muted">—</span>
+                  <% } %>
+                </td>
+              <% }) }) %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Edição -->
+<div id="editModal" class="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>✏️ Editar Modelo de Contrato</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="editForm">
+        <input type="hidden" name="id" id="editId">
+        <div class="form-row">
+          <div class="form-group">
+            <label>Veículo</label>
+            <input type="text" id="editVeiculo" class="form-control" disabled>
+          </div>
+          <div class="form-group">
+            <label>Parcelas (qtd × valor)</label>
+            <div class="input-group">
+              <input type="number" name="parcelas_quantidade" id="editParcelasQtd" class="form-control" min="0" placeholder="Qtd">
+              <span class="input-group-text">×</span>
+              <input type="number" name="parcelas_valor" id="editParcelasValor" class="form-control" min="0" step="0.01" placeholder="R$">
+            </div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Valor Semanal (R$) <span class="required">*</span></label>
+            <input type="number" name="valor_semanal" id="editValorSemanal" class="form-control" min="0" step="0.01" required>
+          </div>
+          <div class="form-group">
+            <label>Caução Inicial (R$) <span class="required">*</span></label>
+            <input type="number" name="caucao_inicial" id="editCaucaoInicial" class="form-control" min="0" step="0.01" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Caução Total (R$) <span class="required">*</span></label>
+            <input type="number" name="caucao_total" id="editCaucaoTotal" class="form-control" min="0" step="0.01" required>
+          </div>
+          <div class="form-group">
+            <label>Prazo Caução (semanas)</label>
+            <input type="number" name="prazo_caucao_semanas" id="editPrazo" class="form-control" min="1">
+          </div>
+        </div>
+        <div class="form-hint">
+          <p class="text-muted text-sm">💡 Dica: A caução total normalmente = caução inicial + (parcelas × valor). O prazo é em semanas.</p>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+      <button type="button" class="btn btn-primary" onclick="saveModelo()">💾 Salvar Alterações</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.tabs-container { background: var(--surface, #fff); border-radius: 12px; border: 1px solid var(--border, #e2e8f0); overflow: hidden; }
+.tabs-header { display: flex; border-bottom: 1px solid var(--border, #e2e8f0); background: var(--surface-alt, #f8fafc); }
+.tab-btn { padding: 14px 24px; border: none; background: transparent; font-size: 14px; font-weight: 600; color: var(--text-muted, #64748b); cursor: pointer; transition: all 0.2s; border-bottom: 3px solid transparent; }
+.tab-btn:hover { color: var(--text, #1e293b); background: rgba(0,0,0,0.03); }
+.tab-btn.active { color: var(--primary, #3b82f6); border-bottom-color: var(--primary, #3b82f6); background: var(--surface, #fff); }
+.tab-content { display: none; padding: 24px; }
+.tab-content.active { display: block; }
+
+.modelos-table th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+.modelos-table td { vertical-align: middle; font-size: 14px; }
+.compact-valor { font-weight: 700; font-size: 13px; }
+.compact-label { font-size: 11px; color: var(--text-muted, #64748b); }
+
+.card-header-success { background: linear-gradient(135deg, #f0fdf4, #dcfce7); border-bottom: 2px solid #22c55e; }
+.card-header-info { background: linear-gradient(135deg, #eff6ff, #dbeafe); border-bottom: 2px solid #3b82f6; }
+.card-header-warning { background: linear-gradient(135deg, #fffbeb, #fef3c7); border-bottom: 2px solid #f59e0b; }
+
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+.modal-box { background: var(--surface, #fff); border-radius: 16px; width: 90%; max-width: 560px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--border, #e2e8f0); }
+.modal-header h3 { margin: 0; font-size: 18px; }
+.modal-close { background: none; border: none; font-size: 28px; cursor: pointer; color: var(--text-muted, #94a3b8); line-height: 1; }
+.modal-close:hover { color: var(--text, #1e293b); }
+.modal-body { padding: 24px; }
+.modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border, #e2e8f0); background: var(--surface-alt, #f8fafc); border-radius: 0 0 16px 16px; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-group label { font-size: 13px; font-weight: 600; color: var(--text, #374151); }
+.required { color: #ef4444; }
+.input-group { display: flex; align-items: center; gap: 0; }
+.input-group .form-control:first-child { border-radius: 6px 0 0 6px; border-right: none; }
+.input-group .form-control:last-child { border-radius: 0 6px 6px 0; border-left: none; }
+.input-group-text { padding: 8px 12px; background: var(--surface-alt, #f1f5f9); border-top: 1px solid var(--border, #d1d5db); border-bottom: 1px solid var(--border, #d1d5db); font-weight: 600; color: var(--text-muted, #64748b); }
+.form-hint { margin-top: 12px; padding: 12px; background: #f0f9ff; border-radius: 8px; border-left: 3px solid #3b82f6; }
+
+.table-compact td, .table-compact th { padding: 8px 12px; font-size: 13px; }
+#resumoComparativo thead th { background: var(--surface-alt, #f8fafc); }
+
+.btn-edit { padding: 6px 10px; }
+
+@media (max-width: 768px) {
+  .form-row { grid-template-columns: 1fr; }
+  .tabs-header { flex-direction: column; }
+}
+</style>
+
+<script>
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+}
+
+async function editModelo(id, btnCell) {
+  try {
+    const resp = await fetch('/admin/contratos/categorias/modelo/' + id);
+    const data = await resp.json();
+    if (!data.success) { alert('Erro ao carregar dados'); return; }
+    const m = data.modelo;
+    
+    document.getElementById('editId').value = m.id;
+    document.getElementById('editVeiculo').value = m.veiculo_nome;
+    document.getElementById('editValorSemanal').value = m.valor_semanal;
+    document.getElementById('editCaucaoInicial').value = m.caucao_inicial;
+    document.getElementById('editParcelasQtd').value = m.parcelas_quantidade;
+    document.getElementById('editParcelasValor').value = m.parcelas_valor;
+    document.getElementById('editCaucaoTotal').value = m.caucao_total;
+    document.getElementById('editPrazo').value = m.prazo_caucao_semanas;
+    
+    document.getElementById('editModal').style.display = 'flex';
+  } catch(e) { alert('Erro: ' + e.message); }
+}
+
+function closeModal() {
+  document.getElementById('editModal').style.display = 'none';
+}
+
+async function saveModelo() {
+  const form = document.getElementById('editForm');
+  const formData = new FormData(form);
+  const id = document.getElementById('editId').value;
+  
+  const payload = {
+    valor_semanal: parseFloat(formData.get('valor_semanal')) || 0,
+    caucao_inicial: parseFloat(formData.get('caucao_inicial')) || 0,
+    parcelas_quantidade: parseInt(formData.get('parcelas_quantidade')) || 0,
+    parcelas_valor: parseFloat(formData.get('parcelas_valor')) || 0,
+    caucao_total: parseFloat(formData.get('caucao_total')) || 0,
+    prazo_caucao_semanas: parseInt(formData.get('prazo_caucao_semanas')) || 1
+  };
+  
+  try {
+    const resp = await fetch('/admin/contratos/categorias/modelo/' + id, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await resp.json();
+    if (data.success) {
+      closeModal();
+      // Atualizar visualmente a linha
+      updateRow(id, payload);
+      // Mostrar toast
+      showToast('✅ Alterações salvas com sucesso!');
+    } else {
+      alert('Erro ao salvar: ' + (data.error || 'desconhecido'));
+    }
+  } catch(e) { alert('Erro: ' + e.message); }
+}
+
+function updateRow(id, data) {
+  const row = document.querySelector('tr[data-id="' + id + '"]');
+  if (!row) return;
+  
+  const fmt = (v) => 'R$ ' + Number(v).toLocaleString('pt-BR', {minimumFractionDigits: 2});
+  
+  row.querySelector('.valor-semanal').textContent = fmt(data.valor_semanal);
+  row.querySelector('.caucao-inicial').textContent = fmt(data.caucao_inicial);
+  row.querySelector('.caucao-total').innerHTML = '<strong>' + fmt(data.caucao_total) + '</strong>';
+  row.querySelector('.prazo').textContent = data.prazo_caucao_semanas + ' sem';
+  
+  const parcelasCell = row.querySelector('.parcelas');
+  if (data.parcelas_quantidade > 0) {
+    parcelasCell.innerHTML = '<span class="badge badge-info">' + data.parcelas_quantidade + '× R$ ' + Number(data.parcelas_valor).toLocaleString('pt-BR', {minimumFractionDigits: 2}) + '</span>';
+  } else {
+    parcelasCell.innerHTML = '<span class="text-muted">—</span>';
+  }
+  
+  // Flash highlight
+  row.style.transition = 'background 0.5s';
+  row.style.background = '#dcfce7';
+  setTimeout(() => { row.style.background = ''; }, 1500);
+}
+
+function showToast(msg) {
+  const toast = document.createElement('div');
+  toast.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#16a34a;color:#fff;padding:14px 24px;border-radius:12px;font-size:14px;font-weight:600;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,0.2);animation:fadeInUp 0.3s ease;';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => { toast.style.opacity='0'; toast.style.transition='opacity 0.5s'; setTimeout(()=>toast.remove(),500); }, 3000);
+}
+
+// Auto-calcular caução total quando campos mudam
+document.getElementById('editCaucaoInicial')?.addEventListener('input', calcTotal);
+document.getElementById('editParcelasQtd')?.addEventListener('input', calcTotal);
+document.getElementById('editParcelasValor')?.addEventListener('input', calcTotal);
+
+function calcTotal() {
+  const ci = parseFloat(document.getElementById('editCaucaoInicial')?.value) || 0;
+  const pq = parseInt(document.getElementById('editParcelasQtd')?.value) || 0;
+  const pv = parseFloat(document.getElementById('editParcelasValor')?.value) || 0;
+  document.getElementById('editCaucaoTotal').value = (ci + (pq * pv)).toFixed(2);
+}
+</script>
+
+<%- include('../partials/admin-layout-close') %>

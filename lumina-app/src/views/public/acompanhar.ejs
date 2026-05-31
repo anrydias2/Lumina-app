@@ -1,0 +1,241 @@
+<%- include('../partials/public-layout', { title: 'Acompanhar Pedido — Lumina Mobilidade', extra_css: '/css/public-pages.css?v=1' }) %>
+
+<section class="acompanhar-page">
+  <div class="acompanhar-container">
+
+    <div class="acompanhar-header">
+      <h1>Acompanhar Pedido</h1>
+      <p>Digite o código do seu pedido para ver o andamento em tempo real.</p>
+    </div>
+
+    <div class="busca-box">
+      <form method="GET" action="/acompanhar">
+        <div class="form-group">
+          <label>Código do Pedido</label>
+          <div class="input-wrapper">
+            <input type="text" name="codigo" value="<%= typeof codigo !== 'undefined' ? codigo : '' %>" placeholder="Ex: 123 ou LM-ABC123XYZ" maxlength="30">
+            <button type="submit" class="btn btn-primary">Buscar</button>
+          </div>
+        </div>
+      </form>
+      <div class="busca-hint">Você encontra o código no email de confirmação ou no WhatsApp.</div>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+    <div class="erro-box">
+      <div class="erro-icon">😕</div>
+      <h3>Pedido não encontrado</h3>
+      <p><%= error %></p>
+    </div>
+    <% } %>
+
+    <% if (typeof resultado !== 'undefined' && resultado) { %>
+    <div class="resultado-box">
+
+      <div class="resultado-header">
+        <div class="resultado-header-left">
+          <h2><%= resultado.nome %></h2>
+          <span class="codigo">Código: #<%= resultado.codigo %></span>
+        </div>
+        <span class="status-badge status-<%= resultado.status %>">
+          <% if (resultado.status === 'novo') { %>Novo
+          <% } else if (resultado.status === 'aprovado') { %>Aprovado
+          <% } else if (resultado.status === 'reprovado') { %>Reprovado
+          <% } else if (resultado.status === 'expirado') { %>Expirado
+          <% } else if (resultado.status === 'ativa') { %>Ativa
+          <% } else if (resultado.status === 'encerrada') { %>Encerrada
+          <% } else if (resultado.status === 'inadimplente') { %>Inadimplente
+          <% } else if (resultado.status === 'cancelada') { %>Cancelada
+          <% } else if (resultado.status === 'aguardando_assinatura') { %>Aguardando Assinatura
+          <% } else { %><%= resultado.status %>
+          <% } %>
+        </span>
+      </div>
+
+      <div class="timeline-section">
+        <div class="timeline-title">Andamento do Pedido</div>
+        <div class="timeline">
+
+          <% if (resultado.tipo === 'lead') { %>
+
+          <div class="timeline-item">
+            <div class="timeline-dot current">📋</div>
+            <div class="timeline-line"></div>
+            <div class="timeline-content">
+              <strong>Pedido recebido</strong>
+              <small><%= new Date(resultado.criado_em).toLocaleString('pt-BR') %></small>
+            </div>
+          </div>
+
+          <% if (resultado.aprovado_em) { %>
+          <div class="timeline-item">
+            <div class="timeline-dot active">✅</div>
+            <div class="timeline-line"></div>
+            <div class="timeline-content">
+              <strong>Lead aprovado</strong>
+              <small><%= new Date(resultado.aprovado_em).toLocaleString('pt-BR') %></small>
+            </div>
+          </div>
+          <% } %>
+
+          <% if (resultado.contrato_enviado_em) { %>
+          <div class="timeline-item">
+            <div class="timeline-dot <%= resultado.contrato_assinado_em ? 'active' : 'current' %>">📄</div>
+            <div class="timeline-line"></div>
+            <div class="timeline-content">
+              <strong>Contrato enviado para assinatura</strong>
+              <small><%= new Date(resultado.contrato_enviado_em).toLocaleString('pt-BR') %></small>
+            </div>
+          </div>
+          <% } %>
+
+          <% if (resultado.contrato_assinado_em) { %>
+          <div class="timeline-item">
+            <div class="timeline-dot active">✍️</div>
+            <div class="timeline-line"></div>
+            <div class="timeline-content">
+              <strong>Contrato assinado</strong>
+              <small><%= new Date(resultado.contrato_assinado_em).toLocaleString('pt-BR') %></small>
+            </div>
+          </div>
+          <% } %>
+
+          <% if (resultado.reprovado_em) { %>
+          <div class="timeline-item">
+            <div class="timeline-dot error">❌</div>
+            <div class="timeline-content">
+              <strong>Pedido reprovado</strong>
+              <small><%= new Date(resultado.reprovado_em).toLocaleString('pt-BR') %></small>
+            </div>
+          </div>
+          <% } %>
+
+          <% if (resultado.contrato_expirado_em) { %>
+          <div class="timeline-item">
+            <div class="timeline-dot error">⏰</div>
+            <div class="timeline-content">
+              <strong>Contrato expirado (48h)</strong>
+              <small><%= new Date(resultado.contrato_expirado_em).toLocaleString('pt-BR') %></small>
+            </div>
+          </div>
+          <% } %>
+
+          <% if (resultado.status === 'novo') { %>
+          <div class="timeline-item">
+            <div class="timeline-dot status-novo">⏳</div>
+            <div class="timeline-content">
+              <strong>Aguardando análise</strong>
+              <small>Nossa equipe está analisando seus documentos.</small>
+            </div>
+          </div>
+          <% } %>
+
+          <% } else if (resultado.tipo === 'locacao') { %>
+
+          <div class="timeline-item">
+            <div class="timeline-dot active">🚗</div>
+            <div class="timeline-line"></div>
+            <div class="timeline-content">
+              <strong>Locação iniciada</strong>
+              <small><%= new Date(resultado.data_inicio).toLocaleDateString('pt-BR') %></small>
+            </div>
+          </div>
+
+          <% if (resultado.status === 'ativa') { %>
+          <div class="timeline-item">
+            <div class="timeline-dot current">🟢</div>
+            <div class="timeline-line"></div>
+            <div class="timeline-content">
+              <strong>Locação em andamento</strong>
+              <small>Previsão de término: <%= new Date(resultado.data_fim_prevista).toLocaleDateString('pt-BR') %></small>
+            </div>
+          </div>
+          <% } %>
+
+          <% if (resultado.data_fim_real) { %>
+          <div class="timeline-item">
+            <div class="timeline-dot active">🏁</div>
+            <div class="timeline-content">
+              <strong>Locação encerrada</strong>
+              <small><%= new Date(resultado.data_fim_real).toLocaleDateString('pt-BR') %></small>
+            </div>
+          </div>
+          <% } %>
+
+          <% if (resultado.status === 'inadimplente') { %>
+          <div class="timeline-item">
+            <div class="timeline-dot error">🔴</div>
+            <div class="timeline-content">
+              <strong>Locação inadimplente</strong>
+              <small>Entre em contato para regularizar.</small>
+            </div>
+          </div>
+          <% } %>
+
+          <% } %>
+
+        </div>
+      </div>
+
+      <div class="info-section">
+        <div class="info-grid">
+          <% if (resultado.veiculo) { %>
+          <div class="info-item"><label>Veículo</label><span><%= resultado.veiculo %></span></div>
+          <% } %>
+          <% if (resultado.valor_semanal) { %>
+          <div class="info-item"><label>Valor Semanal</label><span>R$ <%= parseFloat(resultado.valor_semanal).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></span></div>
+          <% } %>
+          <% if (resultado.data_inicio) { %>
+          <div class="info-item"><label>Início</label><span><%= new Date(resultado.data_inicio).toLocaleDateString('pt-BR') %></span></div>
+          <% } %>
+          <% if (resultado.data_fim_prevista) { %>
+          <div class="info-item"><label>Previsão Fim</label><span><%= new Date(resultado.data_fim_prevista).toLocaleDateString('pt-BR') %></span></div>
+          <% } %>
+          <% if (resultado.km_inicial !== null && resultado.km_inicial !== undefined) { %>
+          <div class="info-item"><label>KM Inicial</label><span><%= parseInt(resultado.km_inicial).toLocaleString('pt-BR') %></span></div>
+          <% } %>
+          <% if (resultado.km_atual !== null && resultado.km_atual !== undefined) { %>
+          <div class="info-item"><label>KM Atual</label><span><%= parseInt(resultado.km_atual).toLocaleString('pt-BR') %></span></div>
+          <% } %>
+        </div>
+      </div>
+
+      <% if (resultado.admin_observacoes) { %>
+      <div class="observacoes-section">
+        <div class="observacoes-box">
+          <label>Observações da equipe</label>
+          <p><%= resultado.admin_observacoes %></p>
+        </div>
+      </div>
+      <% } %>
+
+      <div class="acoes-section">
+        <% if (resultado.tipo === 'lead' && resultado.contrato_status === 'aguardando_assinatura') { %>
+          <a href="/contrato/assinar/<%= resultado.token_assinatura %>" class="btn btn-primary">Assinar Contrato</a>
+        <% } %>
+        <a href="https://wa.me/5521990135212?text=Olá! Meu pedido #<%= resultado.codigo %> — gostaria de mais informações." target="_blank" class="btn btn-whatsapp">WhatsApp</a>
+        <a href="/acompanhar" class="btn btn-outline">Outro Pedido</a>
+      </div>
+
+    </div>
+
+    <div class="info-box info-box--center">
+      <h4>Dica</h4>
+      <p>Salve esta página nos seus favoritos para acompanhar seu pedido a qualquer momento. Você também receberá atualizações por WhatsApp.</p>
+    </div>
+
+    <% } else if (typeof codigo === 'undefined' || !codigo) { %>
+    <div class="info-box info-box--center">
+      <h4>Como acompanhar?</h4>
+      <p>Digite o código do seu pedido no campo acima. Você recebe o código por email e WhatsApp após manifestar interesse.</p>
+      <div class="btn-group mt-3">
+        <a href="/catalogo" class="btn btn-primary">Ver Veículos</a>
+        <a href="https://wa.me/5521990135212" target="_blank" class="btn btn-whatsapp">WhatsApp</a>
+      </div>
+    </div>
+    <% } %>
+
+  </div>
+</section>
+
+<%- include('../partials/public-layout-close') %>

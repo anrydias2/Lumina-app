@@ -1,0 +1,85 @@
+<%- include('../partials/head', { title: 'Meus Dados', extra_css: '/css/cliente-pages.css?v=1' }) %>
+<body>
+<%- include('../partials/cliente-sidebar') %>
+<div class="app-layout">
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburgerBtn">☰</button>
+        <h1>Meus Dados</h1>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <% if (typeof salvo !== 'undefined' && salvo === 'true') { %>
+        <div class="alert alert-success">Dados salvos com sucesso!</div>
+      <% } %>
+      <% if (typeof erro !== 'undefined' && erro === 'true') { %>
+        <div class="alert alert-danger">Erro ao salvar. Tente novamente.</div>
+      <% } %>
+
+      <div class="card form-card">
+        <div class="card-body">
+          <form method="POST" action="/cliente/meus-dados">
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label>Nome Completo <span class="required">*</span></label>
+                <input type="text" name="nome" required value="<%= cliente.nome || '' %>">
+              </div>
+              <div class="form-group">
+                <label>E-mail <span class="required">*</span></label>
+                <input type="email" name="email" required value="<%= cliente.email || '' %>">
+              </div>
+              <div class="form-group">
+                <label>Telefone</label>
+                <input type="tel" name="telefone" value="<%= cliente.telefone || '' %>">
+              </div>
+              <div class="form-group">
+                <label>WhatsApp</label>
+                <input type="tel" name="whatsapp" value="<%= cliente.whatsapp || '' %>">
+              </div>
+              <div class="form-group full-width">
+                <label>Endereço</label>
+                <input type="text" name="endereco" value="<%= cliente.endereco || '' %>" placeholder="Rua, Avenida...">
+              </div>
+              <div class="form-group">
+                <label>Número</label>
+                <input type="text" name="numero" value="<%= cliente.numero || '' %>">
+              </div>
+              <div class="form-group">
+                <label>Bairro</label>
+                <input type="text" name="bairro" value="<%= cliente.bairro || '' %>">
+              </div>
+              <div class="form-group">
+                <label>Cidade</label>
+                <input type="text" name="cidade" value="<%= cliente.cidade || '' %>">
+              </div>
+              <div class="form-group">
+                <label>Estado</label>
+                <input type="text" name="estado" value="<%= cliente.estado || '' %>" maxlength="2" placeholder="RJ">
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+              <a href="/cliente/dashboard" class="btn btn-outline">Cancelar</a>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="card form-card mt-4">
+        <div class="card-header"><h4>Dados Não Editáveis</h4></div>
+        <div class="card-body">
+          <div class="info-row"><span class="info-row-label">CPF</span><span class="info-row-value"><%= cliente.cpf || '—' %></span></div>
+          <div class="info-row"><span class="info-row-label">RG</span><span class="info-row-value"><%= cliente.rg || '—' %></span></div>
+          <div class="info-row"><span class="info-row-label">CNH</span><span class="info-row-value"><%= cliente.cnh || '—' %></span></div>
+          <p class="text-muted text-sm mt-3">Para alterar CPF, RG ou CNH, abra um chamado de suporte.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+</body>
+</html>

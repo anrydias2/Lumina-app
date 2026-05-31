@@ -1,0 +1,100 @@
+<%- include('../partials/admin-layout', {
+  title: 'Suporte e Chamados',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <h2>Suporte e Chamados</h2>
+  <a href="/admin/suporte/novo" class="btn btn-primary btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Novo Chamado
+  </a>
+</div>
+
+<div class="table-container">
+  <div class="filter-bar">
+    <span class="filter-label">Status:</span>
+    <select onchange="applyF('status',this.value)" class="filter-select">
+      <option value="">Todos</option>
+      <option value="aberto" <%= filtros.status === 'aberto' ? 'selected' : '' %>>Aberto</option>
+      <option value="em_andamento" <%= filtros.status === 'em_andamento' ? 'selected' : '' %>>Em Andamento</option>
+      <option value="resolvido" <%= filtros.status === 'resolvido' ? 'selected' : '' %>>Resolvido</option>
+      <option value="cancelado" <%= filtros.status === 'cancelado' ? 'selected' : '' %>>Cancelado</option>
+    </select>
+    <span class="filter-label ml-2">Prioridade:</span>
+    <select onchange="applyF('prioridade',this.value)" class="filter-select">
+      <option value="">Todas</option>
+      <option value="urgente" <%= filtros.prioridade === 'urgente' ? 'selected' : '' %>>Urgente</option>
+      <option value="alta" <%= filtros.prioridade === 'alta' ? 'selected' : '' %>>Alta</option>
+      <option value="media" <%= filtros.prioridade === 'media' ? 'selected' : '' %>>Média</option>
+      <option value="baixa" <%= filtros.prioridade === 'baixa' ? 'selected' : '' %>>Baixa</option>
+    </select>
+    <span class="filter-label ml-2">Tipo:</span>
+    <select onchange="applyF('tipo',this.value)" class="filter-select">
+      <option value="">Todos</option>
+      <option value="suporte" <%= filtros.tipo === 'suporte' ? 'selected' : '' %>>Suporte</option>
+      <option value="manutencao" <%= filtros.tipo === 'manutencao' ? 'selected' : '' %>>Manutenção</option>
+      <option value="reclamacao" <%= filtros.tipo === 'reclamacao' ? 'selected' : '' %>>Reclamação</option>
+      <option value="sugestao" <%= filtros.tipo === 'sugestao' ? 'selected' : '' %>>Sugestão</option>
+      <option value="outro" <%= filtros.tipo === 'outro' ? 'selected' : '' %>>Outro</option>
+    </select>
+    <a href="/admin/suporte" class="btn btn-outline btn-sm ml-auto">Limpar</a>
+  </div>
+
+  <% if (chamados.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-text">Nenhum chamado encontrado</div>
+      <p class="empty-sub"><a href="/admin/suporte/novo">Criar o primeiro</a></p>
+    </div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Cliente</th>
+            <th>Tipo</th>
+            <th>Assunto</th>
+            <th>Prioridade</th>
+            <th>Status</th>
+            <th>Responsável</th>
+            <th>Data</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% chamados.forEach(c => { %>
+          <tr class="<%= c.status === 'aberto' && c.prioridade === 'urgente' ? 'row-alert' : '' %>">
+            <td><strong>#<%= c.id %></strong></td>
+            <td><strong><%= c.cliente_nome || '—' %></strong><br><small class="text-muted"><%= c.cliente_telefone || '' %></small></td>
+            <td>
+              <% const tMap = {suporte:'Suporte',manutencao:'Manutenção',reclamacao:'Reclamação',sugestao:'Sugestão',outro:'Outro'} %>
+              <span class="badge badge-<%= c.tipo === 'reclamacao' ? 'danger' : c.tipo === 'manutencao' ? 'warning' : 'info' %>"><%= tMap[c.tipo] || c.tipo %></span>
+            </td>
+            <td><%= c.assunto.length > 40 ? c.assunto.substring(0,40) + '...' : c.assunto %></td>
+            <td>
+              <% const pMap = {urgente:{cls:'danger',label:'Urgente'},alta:{cls:'warning',label:'Alta'},media:{cls:'info',label:'Média'},baixa:{cls:'success',label:'Baixa'}} %>
+              <span class="badge badge-<%= pMap[c.prioridade]?.cls || 'secondary' %>"><%= pMap[c.prioridade]?.label || c.prioridade %></span>
+            </td>
+            <td>
+              <% const sMap = {aberto:{cls:'danger',label:'Aberto'},em_andamento:{cls:'warning',label:'Em Andamento'},resolvido:{cls:'success',label:'Resolvido'},cancelado:{cls:'secondary',label:'Cancelado'}} %>
+              <span class="badge badge-<%= sMap[c.status]?.cls || 'secondary' %>"><%= sMap[c.status]?.label || c.status %></span>
+            </td>
+            <td><%= c.responsavel_nome || '—' %></td>
+            <td><%= new Date(c.created_at).toLocaleDateString('pt-BR') %></td>
+            <td class="text-right">
+              <a href="/admin/suporte/<%= c.id %>" class="btn btn-sm btn-outline" title="Ver detalhes">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </a>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<script>function applyF(k,v){const p=new URLSearchParams(location.search);if(v)p.set(k,v);else p.delete(k);location.search=p.toString()}</script>
+
+<%- include('../partials/admin-layout-close') %>

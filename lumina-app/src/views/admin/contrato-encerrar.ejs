@@ -1,0 +1,218 @@
+<%- include('../partials/admin-layout', {
+  title: 'Encerrar Contrato #' + loc.id,
+  extra_css: '/css/admin-contratos.css?v=1'
+}) %>
+
+<div class="encerrar-wrapper">
+
+  <!-- Erros -->
+  <% if (error === 'km_invalido') { %>
+    <div class="error-msg">KM final inválido. Insira um número válido.</div>
+  <% } else if (error === 'km_menor') { %>
+    <div class="error-msg">KM final não pode ser menor que o KM inicial (<%= loc.km_inicial.toLocaleString('pt-BR') %> km).</div>
+  <% } %>
+
+  <!-- Alerta Pendentes -->
+  <% if (pendente > 0) { %>
+  <div class="pending-alert">
+    <div class="pa-text">
+      <div class="pa-title">Pagamentos pendentes detectados</div>
+      <div class="pa-desc">
+        Este contrato possui <strong><%= pendentes.length %> pagamento(s)</strong> em aberto. Ao encerrar, os pagamentos pendentes serão <strong>cancelados</strong>.
+      </div>
+    </div>
+    <div class="pa-amt">R$ <%= parseFloat(pendente).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></div>
+  </div>
+  <% } %>
+
+  <!-- Resumo do Contrato -->
+  <div class="form-container">
+    <h2 class="section-title-sm">Resumo do Contrato #<%= loc.id %></h2>
+    <div class="info-grid-2">
+      <div class="info-pair">
+        <div class="info-label">Cliente</div>
+        <div class="info-val"><%= loc.cliente_nome %></div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">Veículo</div>
+        <div class="info-val"><%= loc.veiculo_modelo %> (<%= loc.veiculo_placa %>)</div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">Data Início</div>
+        <div class="info-val"><%= loc.data_inicio ? new Date(loc.data_inicio+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">Data Fim Prevista</div>
+        <div class="info-val"><%= loc.data_fim_prevista ? new Date(loc.data_fim_prevista+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">KM Inicial</div>
+        <div class="info-val"><%= loc.km_inicial ? loc.km_inicial.toLocaleString('pt-BR') : '—' %> km</div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">KM Atual (veículo)</div>
+        <div class="info-val"><%= loc.km_rodado ? loc.km_rodado.toLocaleString('pt-BR') : '—' %> km</div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">Valor Semanal</div>
+        <div class="info-val">R$ <%= parseFloat(loc.valor_semanal||0).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">Caução</div>
+        <div class="info-val">R$ <%= parseFloat(loc.caucao||0).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resumo Financeiro -->
+  <div class="form-container">
+    <h2 class="section-title-sm">Resumo Financeiro</h2>
+    <div class="fin-card-inner">
+      <div class="fin-row <%= pendente > 0 ? 'fin-danger' : '' %>">
+        <span class="fin-label">Pagamentos Pendentes</span>
+        <span class="fin-amt">R$ <%= parseFloat(pendente).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></span>
+      </div>
+      <div class="fin-row">
+        <span class="fin-label">Caução do Contrato</span>
+        <span class="fin-amt">R$ <%= parseFloat(loc.caucao||0).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></span>
+      </div>
+      <% if (pendente > 0) { %>
+      <div class="fin-row fin-danger">
+        <span class="fin-label">Valor a ser cancelado</span>
+        <span class="fin-amt">R$ <%= parseFloat(pendente).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></span>
+      </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Pendentes detalhados -->
+  <% if (pendente > 0 && pendentes && pendentes.length > 0) { %>
+  <div class="form-container">
+    <h2 class="section-title-sm mb-4">Pagamentos que serão cancelados</h2>
+    <div class="table-wrapper">
+      <table class="contract-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Semana</th>
+            <th>Vencimento</th>
+            <th class="text-right">Valor</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% pendentes.forEach(p => { %>
+          <tr>
+            <td><%= p.id %></td>
+            <td><%= p.semana_numero === 0 ? 'Caução' : 'Sem. ' + p.semana_numero %></td>
+            <td><%= p.data_vencimento ? new Date(p.data_vencimento+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></td>
+            <td class="text-right">R$ <%= parseFloat(p.valor).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></td>
+            <td>
+              <% if (p.status === 'atrasado') { %><span class="badge badge-danger">Atrasado</span><% } else { %><span class="badge badge-warning">Pendente</span><% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <% } %>
+
+  <!-- Formulário -->
+  <form method="POST" action="/admin/contratos/<%= loc.id %>/encerrar" id="encerrarForm">
+    <div class="form-container">
+      <h2 class="section-title-sm">Dados do Encerramento</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="km_final">KM Final do Veículo *</label>
+          <input type="number" id="km_final" name="km_final" required min="<%= loc.km_inicial %>" value="<%= loc.km_rodado || loc.km_inicial %>" placeholder="Ex: <%= (loc.km_rodado || loc.km_inicial) + 5000 %>">
+          <small class="text-muted">KM atual registrado: <%= loc.km_rodado ? loc.km_rodado.toLocaleString('pt-BR') : 'não informado' %> km</small>
+        </div>
+        <div class="form-group">
+          <label for="km_rodado_calc">KM Rodados (calculado)</label>
+          <input type="text" id="km_rodado_calc" readonly class="input-readonly" placeholder="Preencha o KM final">
+        </div>
+        <div class="form-group full-width">
+          <label for="observacoes">Observações da Devolução</label>
+          <textarea id="observacoes" name="observacoes" rows="3" placeholder="Condições do veículo, danos observados, nível de combustível, etc."></textarea>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="/admin/contratos" class="btn btn-outline">← Cancelar</a>
+      <button type="button" class="btn btn-danger" onclick="openModal()">Encerrar Contrato e Iniciar Devolução</button>
+    </div>
+  </form>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="confirmModal">
+  <div class="modal-box">
+    <h2>Confirmar Encerramento</h2>
+    <p class="modal-desc">Revise os dados abaixo antes de confirmar. Esta ação <strong>não pode ser desfeita</strong>.</p>
+
+    <div class="modal-warning-box">
+      <p>Ao encerrar, o contrato será marcado como <strong>encerrado</strong>, o veículo será enviado para <strong>inspeção</strong> e os pagamentos pendentes serão <strong>cancelados</strong>.</p>
+    </div>
+
+    <% if (pendente > 0) { %>
+    <div class="modal-danger-box">
+      <p><strong>R$ <%= parseFloat(pendente).toLocaleString('pt-BR',{minimumFractionDigits:2}) %> em pagamentos serão cancelados.</strong> Certifique-se de que o cliente está ciente.</p>
+    </div>
+    <% } %>
+
+    <div class="modal-summary">
+      <div class="ms-row"><span class="ms-label">Contrato</span><span class="ms-val">#<%= loc.id %></span></div>
+      <div class="ms-row"><span class="ms-label">Cliente</span><span class="ms-val"><%= loc.cliente_nome %></span></div>
+      <div class="ms-row"><span class="ms-label">Veículo</span><span class="ms-val"><%= loc.veiculo_modelo %> (<%= loc.veiculo_placa %>)</span></div>
+      <div class="ms-row"><span class="ms-label">KM Final</span><span class="ms-val" id="modalKm">—</span></div>
+      <div class="ms-row"><span class="ms-label">KM Rodados</span><span class="ms-val" id="modalKmRodados">—</span></div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+      <button type="button" class="btn btn-danger" onclick="submitForm()">Confirmar Encerramento</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var kmInicial = <%= loc.km_inicial || 0 %>;
+document.getElementById('km_final').addEventListener('input', function() {
+  var kmFinal = parseInt(this.value) || 0;
+  var rodados = kmFinal - kmInicial;
+  var calc = document.getElementById('km_rodado_calc');
+  if (rodados >= 0) {
+    calc.value = rodados.toLocaleString('pt-BR') + ' km rodados';
+    calc.style.color = '#16a34a';
+  } else {
+    calc.value = 'KM menor que o inicial!';
+    calc.style.color = '#dc2626';
+  }
+});
+function openModal() {
+  var kmFinal = document.getElementById('km_final').value;
+  if (!kmFinal || parseInt(kmFinal) < kmInicial) {
+    alert('Informe um KM final válido (mínimo: ' + kmInicial.toLocaleString('pt-BR') + ' km)');
+    document.getElementById('km_final').focus();
+    return;
+  }
+  var kmF = parseInt(kmFinal);
+  document.getElementById('modalKm').textContent = kmF.toLocaleString('pt-BR') + ' km';
+  document.getElementById('modalKmRodados').textContent = (kmF - kmInicial).toLocaleString('pt-BR') + ' km';
+  document.getElementById('confirmModal').classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  document.getElementById('confirmModal').classList.remove('active');
+  document.body.style.overflow = '';
+}
+function submitForm() {
+  document.getElementById('encerrarForm').submit();
+}
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeModal(); });
+document.getElementById('confirmModal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+</script>
+
+<%- include('../partials/admin-layout-close') %>

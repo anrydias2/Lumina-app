@@ -1,0 +1,49 @@
+<%- include('../partials/admin-layout', {
+  title: 'Histórico de Manutenção',
+  extra_css: '/css/admin-pages.css?v=1'
+}) %>
+
+<div class="page-header">
+  <h2>Histórico de Manutenções</h2>
+  <a href="/admin/manutencao" class="btn btn-outline btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    Voltar
+  </a>
+</div>
+
+<div class="table-container">
+  <% if (historico.length === 0) { %>
+    <div class="empty-state"><div class="empty-text">Nenhuma manutenção registrada no histórico</div></div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Veículo</th>
+            <th>Tipo</th>
+            <th>Descrição</th>
+            <th>KM</th>
+            <th>Data</th>
+            <th>Custo</th>
+            <th>Oficina</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% historico.forEach(h => { %>
+          <tr>
+            <td><strong><%= h.veiculo_modelo %></strong><br><small class="text-muted"><%= h.veiculo_placa %></small></td>
+            <td><span class="badge badge-info"><%= (h.tipo || '').replace(/_/g,' ') %></span></td>
+            <td><%= h.descricao || '—' %></td>
+            <td><%= h.km_realizacao ? h.km_realizacao.toLocaleString('pt-BR') : '—' %> km</td>
+            <td><%= new Date(h.data_realizacao+'T12:00:00').toLocaleDateString('pt-BR') %></td>
+            <td><%= h.custo ? 'R$ '+parseFloat(h.custo).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '—' %></td>
+            <td><%= h.oficina || '—' %></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/admin-layout-close') %>

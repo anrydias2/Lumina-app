@@ -1,0 +1,80 @@
+<%- include('public-layout', { title: 'Assinar Contrato — Lumina Mobilidade', extra_css: '/css/public-pages.css?v=1' }) %>
+
+<section class="section assinar-section">
+  <div class="section-container assinar-container">
+
+    <div class="assinar-header">
+      <div class="assinar-icon">📄</div>
+      <h1>Contrato de Locação</h1>
+      <p>Revise os termos e assine para confirmar sua locação.</p>
+    </div>
+
+    <% if (typeof erro !== 'undefined' && erro) { %>
+      <div class="alert-error">
+        ⚠️ <%= erro === 'aceite_obrigatorio' ? 'Você precisa aceitar os termos do contrato para continuar.' : erro %>
+      </div>
+    <% } %>
+
+    <div class="card card-highlight card-primary">
+      <div class="card-header card-header-primary">
+        <h2>Resumo do Contrato</h2>
+      </div>
+      <div class="card-body">
+        <div class="assinar-grid">
+          <div>
+            <h4>Locatário</h4>
+            <p class="value"><%= contrato.lead_nome %></p>
+            <p class="text-muted"><%= contrato.lead_email %></p>
+            <p class="text-muted"><%= contrato.lead_whatsapp %></p>
+          </div>
+          <div>
+            <h4>Veículo</h4>
+            <p class="value"><%= contrato.veiculo_modelo %></p>
+            <p class="text-muted">Placa: <%= contrato.veiculo_placa %></p>
+          </div>
+          <div>
+            <h4>Período</h4>
+            <p class="value"><%= new Date(contrato.data_inicio).toLocaleDateString('pt-BR') %> a <%= new Date(contrato.data_fim_prevista).toLocaleDateString('pt-BR') %></p>
+          </div>
+          <div>
+            <h4>Valores</h4>
+            <p class="value">Semanal: R$ <%= parseFloat(contrato.valor_semanal).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></p>
+            <p class="value">Caução: R$ <%= parseFloat(contrato.caucao).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-6">
+      <div class="card-header"><h3>Termos do Contrato</h3></div>
+      <div class="card-body">
+        <div class="contract-text"><%= contrato.conteudo_gerado %></div>
+      </div>
+    </div>
+
+    <div class="card card-highlight card-success">
+      <div class="card-header card-header-success">
+        <h3>Assinatura Digital</h3>
+      </div>
+      <div class="card-body">
+        <form method="POST" action="/admin/contrato/assinar/<%= token %>">
+          <label class="checkbox-card">
+            <input type="checkbox" name="aceito" value="true" required>
+            <span class="checkbox-label">
+              <strong>Li e aceito os termos do contrato de locação.</strong>
+              Declaro que todas as informações fornecidas são verdadeiras e me comprometo com as cláusulas acima.
+            </span>
+          </label>
+          <button type="submit" class="btn btn-success btn-lg btn-block">Assinar Contrato e Confirmar Locação</button>
+        </form>
+      </div>
+    </div>
+
+    <p class="text-center text-muted text-sm">
+      Este contrato é válido por 48 horas. Após esse prazo, a proposta será cancelada e o veículo ficará disponível para outros interessados.
+    </p>
+
+  </div>
+</section>
+
+<%- include('public-layout-close') %>

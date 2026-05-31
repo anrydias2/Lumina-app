@@ -1,0 +1,90 @@
+<%- include('../partials/public-layout', { title: 'Contato — Lumina Mobilidade' }) %>
+
+    <section class="page-hero">
+      <div class="section-container">
+        <h1>Fale Conosco</h1>
+        <p>Estamos prontos para atender você</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-container">
+        <div class="contact-grid">
+          <div class="contact-card">
+            <div class="contact-icon">📱</div>
+            <h3>WhatsApp</h3>
+            <p>(21) 99013-5212</p>
+            <a href="https://wa.me/5521990135212" target="_blank" class="btn btn-primary btn-sm">Iniciar Conversa</a>
+          </div>
+          <div class="contact-card">
+            <div class="contact-icon">📧</div>
+            <h3>Email</h3>
+            <p>contato@lumina.com.br</p>
+            <a href="mailto:contato@lumina.com.br" class="btn btn-outline btn-sm">Enviar Email</a>
+          </div>
+          <div class="contact-card">
+            <div class="contact-icon">📍</div>
+            <h3>Localização</h3>
+            <p>Rio de Janeiro, RJ</p>
+            <a href="https://maps.google.com/?q=Rio+de+Janeiro" target="_blank" class="btn btn-outline btn-sm">Ver no Mapa</a>
+          </div>
+        </div>
+
+        <% if (typeof success !== 'undefined' && success) { %>
+          <div class="alert-success-page">
+            <strong>✅ Mensagem enviada com sucesso!</strong>
+            <p>Entraremos em contato em breve.</p>
+          </div>
+        <% } %>
+
+        <div class="contact-form-wrapper">
+          <div class="card">
+            <div class="card-header"><h3>📝 Envie uma Mensagem</h3></div>
+            <div class="card-body">
+              <form method="POST" action="/contato" class="validate-form">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label>Nome *</label>
+                    <input type="text" name="nome" required placeholder="Seu nome completo">
+                  </div>
+                  <div class="form-group">
+                    <label>Telefone / WhatsApp *</label>
+                    <input type="text" name="telefone" required placeholder="(21) 99999-9999">
+                  </div>
+                  <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" name="email" placeholder="seu@email.com">
+                  </div>
+                  <div class="form-group">
+                    <label>Assunto</label>
+                    <select name="assunto" required>
+                      <option value="">Selecione...</option>
+                      <option value="locacao">Interesse em Locação</option>
+                      <option value="manutencao">Manutenção</option>
+                      <option value="financeiro">Financeiro</option>
+                      <option value="outro">Outro</option>
+                    </select>
+                  </div>
+                  <div class="form-group full-width">
+                    <label>Mensagem *</label>
+                    <textarea name="mensagem" rows="4" required placeholder="Descreva seu interesse ou dúvida..."></textarea>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">📤 Enviar Mensagem</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="public-footer">
+      <div class="footer-bottom">
+        <p>© 2026 Lumina Mobilidade. Todos os direitos reservados.</p>
+      </div>
+    </footer>
+
+<%- include('../partials/form-validation') %>
+<%- include('../partials/public-layout-close') %>

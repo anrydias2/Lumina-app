@@ -1,0 +1,146 @@
+<!-- Seletor de Locação — Partial reutilizável -->
+<!-- Espera: locacoes (array), locacaoIdSelecionado (int), basePath (string, ex: '/cliente/dashboard') -->
+
+<% if (typeof locacoes !== 'undefined' && locacoes.length > 1) { %>
+<style>
+.locacao-seletor {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 20px;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.locacao-seletor::-webkit-scrollbar {
+  height: 4px;
+}
+
+.locacao-seletor::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.3);
+  border-radius: 2px;
+}
+
+.locacao-tab {
+  flex: 1;
+  min-width: 140px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+  color: rgba(255,255,255,0.7);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.locacao-tab:hover {
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+}
+
+.locacao-tab.active {
+  background: #fff;
+  color: #667eea;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+.locacao-tab .tab-placa {
+  font-size: 0.75rem;
+  opacity: 0.8;
+  margin-top: 2px;
+  font-weight: 400;
+}
+
+.locacao-tab.active .tab-placa {
+  color: #94a3b8;
+}
+
+/* Dropdown alternativo para muitas locações */
+.locacao-dropdown-wrapper {
+  margin-bottom: 20px;
+}
+
+.locacao-dropdown-wrapper label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  color: #94a3b8;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.locacao-dropdown {
+  width: 100%;
+  max-width: 400px;
+  padding: 12px 16px;
+  border: 2px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1e293b;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  appearance: auto;
+}
+
+.locacao-dropdown:focus {
+  outline: none;
+  border-color: #667eea;
+  background: #fff;
+}
+
+/* Badge de contador */
+.locacao-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  margin-left: 6px;
+}
+
+.locacao-tab.active .locacao-badge {
+  background: #eef2ff;
+  color: #667eea;
+}
+</style>
+
+<!-- Abas (até 4 locações) ou Dropdown (5+) -->
+<% if (locacoes.length <= 4) { %>
+<div class="locacao-seletor" id="locacaoSeletor">
+  <% locacoes.forEach(function(loc) { %>
+    <a href="<%= basePath || '/cliente/dashboard' %>?locacao_id=<%= loc.id %>"
+       class="locacao-tab <%= loc.id === locacaoIdSelecionado ? 'active' : '' %>">
+      <div><%= loc.veiculo_modelo || loc.modelo || 'Veículo' %></div>
+      <div class="tab-placa"><%= loc.veiculo_placa || loc.placa || '' %></div>
+    </a>
+  <% }) %>
+</div>
+<% } else { %>
+<div class="locacao-dropdown-wrapper">
+  <label>Selecione a locação</label>
+  <select class="locacao-dropdown" onchange="window.location.href='<%= basePath || '/cliente/dashboard' %>?locacao_id=' + this.value">
+    <% locacoes.forEach(function(loc) { %>
+      <option value="<%= loc.id %>" <%= loc.id === locacaoIdSelecionado ? 'selected' : '' %>>
+        <%= loc.veiculo_modelo || loc.modelo || 'Veículo' %> — <%= loc.veiculo_placa || loc.placa || '' %>
+        <% if (loc.status === 'ativa') { %> ✅<% } else if (loc.status === 'inadimplente') { %> ⚠️<% } %>
+      </option>
+    <% }) %>
+  </select>
+</div>
+<% } %>
+
+<% } %>

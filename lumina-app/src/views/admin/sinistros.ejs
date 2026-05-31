@@ -1,0 +1,76 @@
+<%- include('../partials/admin-layout', {
+  title: 'Sinistros',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <h2>Sinistros</h2>
+  <a href="/admin/sinistros/novo" class="btn btn-primary btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Novo Sinistro
+  </a>
+</div>
+
+<div class="table-container">
+  <div class="filter-bar">
+    <span class="filter-label">Status:</span>
+    <select onchange="applyF('status',this.value)" class="filter-select">
+      <option value="">Todos</option>
+      <% ['registrado','em_analise','aprovado','indenizado','negado','finalizado'].forEach(s => { %>
+        <option value="<%= s %>" <%= filtros.status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase()+s.slice(1).replace(/_/g,' ') %></option>
+      <% }) %>
+    </select>
+    <span class="filter-label ml-2">Tipo:</span>
+    <select onchange="applyF('tipo',this.value)" class="filter-select">
+      <option value="">Todos</option>
+      <% ['colisao','roubo','furto','incendio','enchente','vandalismo','terceiros','outro'].forEach(t => { %>
+        <option value="<%= t %>" <%= filtros.tipo === t ? 'selected' : '' %>><%= t.charAt(0).toUpperCase()+t.slice(1) %></option>
+      <% }) %>
+    </select>
+    <a href="/admin/sinistros" class="btn btn-outline btn-sm ml-auto">Limpar</a>
+  </div>
+
+  <% if (sinistros.length === 0) { %>
+    <div class="empty-state"><div class="empty-text">Nenhum sinistro registrado</div></div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Veículo</th>
+            <th>Cliente</th>
+            <th>Tipo</th>
+            <th>Data</th>
+            <th>Prejuízo</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% sinistros.forEach(s => { %>
+          <tr>
+            <td><strong>#<%= s.id %></strong></td>
+            <td><strong><%= s.veiculo_modelo %></strong><br><small class="text-muted"><%= s.veiculo_placa %></small></td>
+            <td><%= s.cliente_nome || '—' %></td>
+            <td>
+              <% const sTipo = {colisao:'Colisão',roubo:'Roubo',furto:'Furto',incendio:'Incêndio',enchente:'Enchente',vandalismo:'Vandalismo',terceiros:'Terceiros',outro:'Outro'} %>
+              <span class="badge badge-<%= ['colisao','roubo','incendio'].includes(s.tipo) ? 'danger' : ['furto','vandalismo'].includes(s.tipo) ? 'warning' : 'info' %>"><%= sTipo[s.tipo] || s.tipo %></span>
+            </td>
+            <td><%= new Date(s.data_ocorrencia).toLocaleDateString('pt-BR') %></td>
+            <td><%= s.valor_prejuizo ? 'R$ '+parseFloat(s.valor_prejuizo).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '—' %></td>
+            <td>
+              <% const sStatus = {registrado:'info',em_analise:'warning',aprovado:'success',indenizado:'success',negado:'danger',finalizado:'secondary'} %>
+              <span class="badge badge-<%= sStatus[s.status] || 'secondary' %>"><%= (s.status||'').charAt(0).toUpperCase()+(s.status||'').slice(1).replace(/_/g,' ') %></span>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<script>function applyF(k,v){const p=new URLSearchParams(location.search);if(v)p.set(k,v);else p.delete(k);location.search=p.toString()}</script>
+
+
+<%- include('../partials/admin-layout-close') %>

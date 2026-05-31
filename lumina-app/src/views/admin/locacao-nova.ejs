@@ -1,0 +1,715 @@
+<%- include('../partials/admin-layout', { title: 'Nova Locação' }) %>
+
+<style>
+.locacao-wizard {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+/* Steps indicator */
+.steps-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 32px;
+  gap: 0;
+}
+
+.step-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #94a3b8;
+  font-weight: 700;
+  font-size: 0.9rem;
+  transition: all 0.3s;
+  flex-shrink: 0;
+}
+
+.step-dot.active {
+  background: #667eea;
+  color: #fff;
+  box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2);
+}
+
+.step-dot.done {
+  background: #10b981;
+  color: #fff;
+}
+
+.step-line {
+  width: 60px;
+  height: 3px;
+  background: #e2e8f0;
+  transition: background 0.3s;
+  flex-shrink: 0;
+}
+
+.step-line.done {
+  background: #10b981;
+}
+
+/* Step content */
+.step-content {
+  display: none;
+  animation: fadeIn 0.3s ease;
+}
+
+.step-content.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Search box */
+.search-box {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 14px 16px 14px 44px;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 1rem;
+  transition: border-color 0.2s;
+  background: #f8fafc;
+}
+
+.search-box input:focus {
+  outline: none;
+  border-color: #667eea;
+  background: #fff;
+}
+
+.search-box .search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  width: 20px;
+  height: 20px;
+}
+
+/* Results list */
+.results-list {
+  max-height: 300px;
+  overflow-y: auto;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.result-item {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.result-item:last-child {
+  border-bottom: none;
+}
+
+.result-item:hover {
+  background: #f8fafc;
+}
+
+.result-item.selected {
+  background: #eef2ff;
+  border-left: 3px solid #667eea;
+}
+
+.result-item .result-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+  flex-shrink: 0;
+  font-size: 1.1rem;
+}
+
+.result-item .result-icon.cliente {
+  background: #dbeafe;
+}
+
+.result-item .result-icon.veiculo {
+  background: #dcfce7;
+}
+
+.result-item .result-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.result-item .result-name {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.95rem;
+}
+
+.result-item .result-meta {
+  font-size: 0.8rem;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.result-item .result-badge {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.result-badge.disponivel {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.result-badge.valor {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+/* Selected card */
+.selected-card {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  background: #f0fdf4;
+  border: 2px solid #bbf7d0;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+.selected-card .selected-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #dcfce7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 14px;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.selected-card .selected-info {
+  flex: 1;
+}
+
+.selected-card .selected-name {
+  font-weight: 700;
+  color: #166534;
+  font-size: 1rem;
+}
+
+.selected-card .selected-meta {
+  font-size: 0.85rem;
+  color: #16a34a;
+  margin-top: 2px;
+}
+
+.selected-card .btn-change {
+  padding: 6px 14px;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  background: #fff;
+  color: #16a34a;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.selected-card .btn-change:hover {
+  background: #dcfce7;
+}
+
+/* Summary */
+.summary-card {
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.summary-card h3 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+  margin-bottom: 16px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.95rem;
+}
+
+.summary-row:last-child {
+  border-bottom: none;
+}
+
+.summary-row .label {
+  color: #64748b;
+}
+
+.summary-row .value {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.summary-row.total {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 2px solid #e2e8f0;
+  border-bottom: none;
+}
+
+.summary-row.total .value {
+  font-size: 1.2rem;
+  color: #667eea;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #94a3b8;
+}
+
+.empty-state .empty-icon {
+  font-size: 2.5rem;
+  margin-bottom: 12px;
+}
+
+.empty-state p {
+  font-size: 0.9rem;
+}
+
+/* Step title */
+.step-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 8px;
+}
+
+.step-desc {
+  color: #64748b;
+  font-size: 0.95rem;
+  margin-bottom: 24px;
+}
+
+/* Wizard actions */
+.wizard-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* Loading spinner */
+.spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #e2e8f0;
+  border-top-color: #667eea;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Success screen */
+.success-screen {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.success-screen .success-icon {
+  font-size: 4rem;
+  margin-bottom: 16px;
+}
+
+.success-screen h2 {
+  font-size: 1.5rem;
+  color: #1e293b;
+  margin-bottom: 8px;
+}
+
+.success-screen p {
+  color: #64748b;
+  margin-bottom: 24px;
+}
+</style>
+
+<div class="locacao-wizard">
+  <!-- Steps Indicator -->
+  <div class="steps-indicator">
+    <div class="step-dot active" id="dot1">1</div>
+    <div class="step-line" id="line1"></div>
+    <div class="step-dot" id="dot2">2</div>
+    <div class="step-line" id="line2"></div>
+    <div class="step-dot" id="dot3">3</div>
+  </div>
+
+  <!-- STEP 1: Buscar Cliente -->
+  <div class="step-content active" id="step1">
+    <div class="step-title">👤 Selecionar Cliente</div>
+    <div class="step-desc">Busque um cliente cadastrado pelo nome, CPF ou e-mail.</div>
+
+    <div class="search-box">
+      <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+      <input type="text" id="buscaCliente" placeholder="Digite o nome, CPF ou e-mail do cliente..." autocomplete="off">
+    </div>
+
+    <div id="clienteResults" class="results-list hidden"></div>
+
+    <div id="clienteSelected" class="selected-card hidden">
+      <div class="selected-icon">👤</div>
+      <div class="selected-info">
+        <div class="selected-name" id="clienteSelectedName"></div>
+        <div class="selected-meta" id="clienteSelectedMeta"></div>
+      </div>
+      <button type="button" class="btn-change" onclick="resetCliente()">Trocar</button>
+    </div>
+
+    <div id="clienteEmpty" class="empty-state">
+      <div class="empty-icon">🔍</div>
+      <p>Digite acima para buscar clientes</p>
+    </div>
+
+    <div class="wizard-actions">
+      <a href="/admin/contratos" class="btn btn-outline">Cancelar</a>
+      <button type="button" class="btn btn-primary" id="btnStep1Next" onclick="goStep(2)" disabled>Próximo →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: Selecionar Veículo -->
+  <div class="step-content" id="step2">
+    <div class="step-title">🚗 Selecionar Veículo</div>
+    <div class="step-desc">Escolha um veículo disponível para locação.</div>
+
+    <div class="search-box">
+      <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+      <input type="text" id="buscaVeiculo" placeholder="Buscar veículo por modelo ou placa..." autocomplete="off">
+    </div>
+
+    <div id="veiculoResults" class="results-list hidden"></div>
+
+    <div id="veiculoSelected" class="selected-card hidden">
+      <div class="selected-icon">🚗</div>
+      <div class="selected-info">
+        <div class="selected-name" id="veiculoSelectedName"></div>
+        <div class="selected-meta" id="veiculoSelectedMeta"></div>
+      </div>
+      <button type="button" class="btn-change" onclick="resetVeiculo()">Trocar</button>
+    </div>
+
+    <div id="veiculoEmpty" class="empty-state">
+      <div class="empty-icon">🔍</div>
+      <p>Digite acima para buscar veículos disponíveis</p>
+    </div>
+
+    <div class="wizard-actions">
+      <button type="button" class="btn btn-outline" onclick="goStep(1)">← Voltar</button>
+      <button type="button" class="btn btn-primary" id="btnStep2Next" onclick="goStep(3)" disabled>Próximo →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: Confirmar e Criar -->
+  <div class="step-content" id="step3">
+    <div class="step-title">✅ Confirmar Locação</div>
+    <div class="step-desc">Revise os dados e defina os parâmetros da locação.</div>
+
+    <form method="POST" action="/admin/locacao/nova" id="locacaoForm">
+      <input type="hidden" name="cliente_id" id="formClienteId">
+      <input type="hidden" name="veiculo_id" id="formVeiculoId">
+
+      <div class="summary-card">
+        <h3>Resumo</h3>
+        <div class="summary-row">
+          <span class="label">Cliente</span>
+          <span class="value" id="summaryCliente">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Veículo</span>
+          <span class="value" id="summaryVeiculo">—</span>
+        </div>
+        <div class="summary-row">
+          <span class="label">Placa</span>
+          <span class="value" id="summaryPlaca">—</span>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Data de Início *</label>
+          <input type="date" name="data_inicio" id="dataInicio" required>
+        </div>
+        <div class="form-group">
+          <label>Data de Término Prevista *</label>
+          <input type="date" name="data_fim_prevista" id="dataFim" required>
+        </div>
+        <div class="form-group">
+          <label>Valor Semanal (R$) *</label>
+          <input type="number" name="valor_semanal" id="valorSemanal" required min="0" step="0.01" placeholder="Ex: 1290.00">
+        </div>
+        <div class="form-group">
+          <label>Caução (R$)</label>
+          <input type="number" name="caucao" id="valorCaucao" min="0" step="0.01" placeholder="Ex: 3000.00">
+        </div>
+        <div class="form-group">
+          <label>KM Inicial do Veículo</label>
+          <input type="number" name="km_inicial" id="kmInicial" min="0" placeholder="Ex: 50000" value="0">
+        </div>
+        <div class="form-group full-width">
+          <label>Observações</label>
+          <textarea name="observacoes" rows="3" placeholder="Condições especiais, anotações..."></textarea>
+        </div>
+      </div>
+
+      <div class="wizard-actions">
+        <button type="button" class="btn btn-outline" onclick="goStep(2)">← Voltar</button>
+        <button type="submit" class="btn btn-primary">🎉 Criar Locação</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+let selectedCliente = null;
+let selectedVeiculo = null;
+let searchTimeout = null;
+
+// ============ NAVEGACAO ============
+function goStep(n) {
+  // Hide all steps
+  document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.step-dot').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.step-line').forEach(el => el.classList.remove('done'));
+
+  // Show target step
+  document.getElementById('step' + n).classList.add('active');
+
+  // Update dots and lines
+  for (let i = 1; i <= n; i++) {
+    const dot = document.getElementById('dot' + i);
+    dot.classList.add('active');
+    if (i < n) {
+      dot.classList.add('done');
+      dot.innerHTML = '✓';
+      document.getElementById('line' + i).classList.add('done');
+    } else {
+      dot.innerHTML = i;
+    }
+  }
+
+  // Scroll to top
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============ BUSCA CLIENTE ============
+const buscaCliente = document.getElementById('buscaCliente');
+buscaCliente.addEventListener('input', function() {
+  clearTimeout(searchTimeout);
+  const q = this.value.trim();
+
+  if (q.length < 2) {
+    document.getElementById('clienteResults').style.display = 'none';
+    document.getElementById('clienteEmpty').style.display = 'block';
+    return;
+  }
+
+  searchTimeout = setTimeout(() => {
+    fetch('/admin/api/clientes/buscar?q=' + encodeURIComponent(q))
+      .then(r => r.json())
+      .then(data => {
+        const results = document.getElementById('clienteResults');
+        const empty = document.getElementById('clienteEmpty');
+
+        if (data.length === 0) {
+          results.style.display = 'none';
+          empty.style.display = 'block';
+          empty.innerHTML = '<div class="empty-icon">😕</div><p>Nenhum cliente encontrado para "<strong>' + escapeHtml(q) + '</strong>"</p>';
+          return;
+        }
+
+        empty.style.display = 'none';
+        results.style.display = 'block';
+        results.innerHTML = data.map(c => {
+          const meta = [c.cpf, c.email, c.telefone].filter(Boolean).join(' · ');
+          return '<div class="result-item" onclick="selectCliente(' + c.id + ', \'' + escapeHtml(c.nome) + '\', \'' + escapeHtml(meta) + '\')">' +
+            '<div class="result-icon cliente">👤</div>' +
+            '<div class="result-info">' +
+              '<div class="result-name">' + escapeHtml(c.nome) + '</div>' +
+              '<div class="result-meta">' + escapeHtml(meta) + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      })
+      .catch(err => console.error('Erro busca cliente:', err));
+  }, 300);
+});
+
+function selectCliente(id, nome, meta) {
+  selectedCliente = { id, nome, meta };
+  document.getElementById('clienteSelectedName').textContent = nome;
+  document.getElementById('clienteSelectedMeta').textContent = meta;
+  document.getElementById('clienteSelected').style.display = 'flex';
+  document.getElementById('clienteResults').style.display = 'none';
+  document.getElementById('clienteEmpty').style.display = 'none';
+  document.getElementById('buscaCliente').style.display = 'none';
+  document.getElementById('btnStep1Next').disabled = false;
+  document.getElementById('formClienteId').value = id;
+}
+
+function resetCliente() {
+  selectedCliente = null;
+  document.getElementById('clienteSelected').style.display = 'none';
+  document.getElementById('clienteResults').style.display = 'none';
+  document.getElementById('clienteEmpty').style.display = 'block';
+  document.getElementById('buscaCliente').value = '';
+  document.getElementById('buscaCliente').style.display = 'block';
+  document.getElementById('btnStep1Next').disabled = true;
+  document.getElementById('formClienteId').value = '';
+}
+
+// ============ BUSCA VEICULO ============
+const buscaVeiculo = document.getElementById('buscaVeiculo');
+buscaVeiculo.addEventListener('input', function() {
+  clearTimeout(searchTimeout);
+  const q = this.value.trim();
+
+  if (q.length < 2) {
+    document.getElementById('veiculoResults').style.display = 'none';
+    document.getElementById('veiculoEmpty').style.display = 'block';
+    return;
+  }
+
+  searchTimeout = setTimeout(() => {
+    fetch('/admin/api/veiculos/disponiveis?q=' + encodeURIComponent(q))
+      .then(r => r.json())
+      .then(data => {
+        const results = document.getElementById('veiculoResults');
+        const empty = document.getElementById('veiculoEmpty');
+
+        if (data.length === 0) {
+          results.style.display = 'none';
+          empty.style.display = 'block';
+          empty.innerHTML = '<div class="empty-icon">😕</div><p>Nenhum veículo disponível para "<strong>' + escapeHtml(q) + '</strong>"</p>';
+          return;
+        }
+
+        empty.style.display = 'none';
+        results.style.display = 'block';
+        results.innerHTML = data.map(v => {
+          const valorStr = v.valor_semanal ? 'R$ ' + parseFloat(v.valor_semanal).toLocaleString('pt-BR', {minimumFractionDigits:2}) + '/sem' : '';
+          return '<div class="result-item" onclick="selectVeiculo(' + v.id + ', \'' + escapeHtml(v.modelo) + '\', \'' + escapeHtml(v.placa) + '\', ' + (v.valor_semanal || 0) + ', ' + (v.valor_caucao || 0) + ', ' + (v.km_rodado || 0) + ')">' +
+            '<div class="result-icon veiculo">🚗</div>' +
+            '<div class="result-info">' +
+              '<div class="result-name">' + escapeHtml(v.modelo) + '</div>' +
+              '<div class="result-meta">' + escapeHtml(v.placa) + (v.cor ? ' · ' + escapeHtml(v.cor) : '') + (v.ano ? ' · ' + v.ano : '') + '</div>' +
+            '</div>' +
+            (valorStr ? '<span class="result-badge valor">' + valorStr + '</span>' : '') +
+            '<span class="result-badge disponivel">Disponível</span>' +
+          '</div>';
+        }).join('');
+      })
+      .catch(err => console.error('Erro busca veiculo:', err));
+  }, 300);
+});
+
+function selectVeiculo(id, modelo, placa, valorSemanal, valorCaucao, kmRodado) {
+  selectedVeiculo = { id, modelo, placa, valorSemanal, valorCaucao, kmRodado };
+  document.getElementById('veiculoSelectedName').textContent = modelo;
+  document.getElementById('veiculoSelectedMeta').textContent = placa;
+  document.getElementById('veiculoSelected').style.display = 'flex';
+  document.getElementById('veiculoResults').style.display = 'none';
+  document.getElementById('veiculoEmpty').style.display = 'none';
+  document.getElementById('buscaVeiculo').style.display = 'none';
+  document.getElementById('btnStep2Next').disabled = false;
+  document.getElementById('formVeiculoId').value = id;
+
+  // Pre-fill values
+  if (valorSemanal) document.getElementById('valorSemanal').value = valorSemanal;
+  if (valorCaucao) document.getElementById('valorCaucao').value = valorCaucao;
+  if (kmRodado) document.getElementById('kmInicial').value = kmRodado;
+}
+
+function resetVeiculo() {
+  selectedVeiculo = null;
+  document.getElementById('veiculoSelected').style.display = 'none';
+  document.getElementById('veiculoResults').style.display = 'none';
+  document.getElementById('veiculoEmpty').style.display = 'block';
+  document.getElementById('buscaVeiculo').value = '';
+  document.getElementById('buscaVeiculo').style.display = 'block';
+  document.getElementById('btnStep2Next').disabled = true;
+  document.getElementById('formVeiculoId').value = '';
+}
+
+// ============ STEP 3: SUMMARY ============
+// Override goStep to update summary when going to step 3
+const origGoStep = goStep;
+goStep = function(n) {
+  origGoStep(n);
+  if (n === 3 && selectedCliente && selectedVeiculo) {
+    document.getElementById('summaryCliente').textContent = selectedCliente.nome;
+    document.getElementById('summaryVeiculo').textContent = selectedVeiculo.modelo;
+    document.getElementById('summaryPlaca').textContent = selectedVeiculo.placa;
+  }
+};
+
+// ============ HELPERS ============
+function escapeHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+// Set default dates
+(function() {
+  const today = new Date();
+  const fim = new Date(today);
+  fim.setDate(fim.getDate() + 30);
+
+  document.getElementById('dataInicio').value = today.toISOString().split('T')[0];
+  document.getElementById('dataFim').value = fim.toISOString().split('T')[0];
+})();
+</script>
+
+<%- include('../partials/admin-layout-close') %>

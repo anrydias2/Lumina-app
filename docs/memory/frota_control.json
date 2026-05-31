@@ -1,0 +1,14 @@
+{
+  "metadata": {
+    "created": "2026-05-11",
+    "description": "Fleet control database for car rental"
+  },
+  "vehicles": [],
+  "customers": [],
+  "rentals": [],
+  "settings": {
+    "currency": "BRL",
+    "default_rental_days": 7,
+    "late_fee_percentage": 0.02
+  }
+}

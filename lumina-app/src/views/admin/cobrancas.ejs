@@ -1,0 +1,110 @@
+<%- include('../partials/admin-layout', {
+  title: 'Cobranças',
+  extra_css: '/css/admin-financeiro.css?v=2'
+}) %>
+
+<div class="cb-page">
+
+  <div class="table-container">
+    <div class="table-header">
+      <h2>Cobranças</h2>
+      <a href="/admin/financeiro" class="btn btn-outline btn-sm">← Voltar ao Financeiro</a>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filter-inline">
+      <form method="GET" action="/admin/financeiro/cobrancas">
+        <div class="form-group">
+          <label>Status</label>
+          <select name="status" class="select-w-150">
+            <option value="">Todos</option>
+            <option value="pendente" <%= filtros.status === 'pendente' ? 'selected' : '' %>>Pendente</option>
+            <option value="pago" <%= filtros.status === 'pago' ? 'selected' : '' %>>Pago</option>
+            <option value="atrasado" <%= filtros.status === 'atrasado' ? 'selected' : '' %>>Atrasado</option>
+            <option value="parcial" <%= filtros.status === 'parcial' ? 'selected' : '' %>>Parcial</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Cliente</label>
+          <input type="text" name="cliente" value="<%= filtros.cliente || '' %>" placeholder="Nome ou CPF..." class="input-w-200">
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+        <a href="/admin/financeiro/cobrancas" class="btn btn-outline btn-sm">Limpar</a>
+      </form>
+    </div>
+
+    <!-- Tabela -->
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Veículo</th>
+            <th>Semana</th>
+            <th>Período</th>
+            <th>Vencimento</th>
+            <th>Valor</th>
+            <th>Pago</th>
+            <th>Status</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (cobrancas.length === 0) { %>
+          <tr>
+            <td colspan="9" class="text-center empty-cell">Nenhuma cobrança encontrada.</td>
+          </tr>
+          <% } %>
+          <% cobrancas.forEach(c => { %>
+          <tr>
+            <td>
+              <strong><%= c.cliente_nome %></strong>
+              <br><small class="text-muted"><%= c.cliente_cpf || '' %></small>
+            </td>
+            <td><%= c.veiculo_modelo %> — <%= c.veiculo_placa %></td>
+            <td>Semana <%= c.semana_numero %></td>
+            <td>
+              <small>
+                <%= new Date(c.data_inicio_semana + 'T12:00:00').toLocaleDateString('pt-BR') %> a
+                <br><%= new Date(c.data_fim_semana + 'T12:00:00').toLocaleDateString('pt-BR') %>
+              </small>
+            </td>
+            <td><%= new Date(c.data_vencimento + 'T12:00:00').toLocaleDateString('pt-BR') %></td>
+            <td>R$ <%= parseFloat(c.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></td>
+            <td>
+              <% if (c.valor_pago > 0) { %>
+                <span class="text-success">R$ <%= parseFloat(c.valor_pago).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></span>
+              <% } else { %>
+                -
+              <% } %>
+            </td>
+            <td>
+              <% if (c.status === 'pago') { %><span class="badge badge-success">Pago</span>
+              <% } else if (c.status === 'atrasado') { %><span class="badge badge-danger">Atrasado</span>
+              <% } else if (c.status === 'parcial') { %><span class="badge badge-warning">Parcial</span>
+              <% } else { %><span class="badge badge-warning">Pendente</span><% } %>
+            </td>
+            <td class="text-right">
+              <% if (c.status !== 'pago') { %>
+              <div class="action-cell">
+                <form method="POST" action="/admin/financeiro/pagamentos/<%= c.id %>/pagar" class="d-inline">
+                  <input type="hidden" name="valor_pago" value="<%= c.valor - c.valor_pago %>">
+                  <input type="hidden" name="metodo_pagamento" value="pix">
+                  <button type="submit" class="btn-pay" title="Marcar como pago">Pagar</button>
+                </form>
+                <% if (c.status === 'atrasado' && c.whatsapp) { %>
+                <a href="https://wa.me/55<%= c.whatsapp.replace(/\D/g, '') %>?text=Olá <%= encodeURIComponent(c.cliente_nome) %>, seu pagamento da Semana <%= c.semana_numero %> (R$ <%= parseFloat(c.valor).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %>) está em atraso. Vencimento: <%= new Date(c.data_vencimento + 'T12:00:00').toLocaleDateString('pt-BR') %>. Chave PIX: 157.909.727-80" target="_blank" class="btn-whatsapp" title="Cobrar via WhatsApp">WhatsApp</a>
+                <% } %>
+              </div>
+              <% } %>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<%- include('../partials/admin-layout-close') %>

@@ -1,0 +1,75 @@
+<%# Partial: Sistema de Validação em Tempo Real %>
+<style>
+.form-group { position: relative; }
+.form-group .error-msg { display: none; font-size: 0.75rem; color: #dc2626; margin-top: 4px; line-height: 1.3; }
+.form-group.has-error .error-msg { display: block; }
+.form-group input, .form-group select, .form-group textarea { transition: border-color 0.2s, box-shadow 0.2s; }
+.form-group.has-error input, .form-group.has-error select, .form-group.has-error textarea { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,0.08); }
+.form-group.is-valid input, .form-group.is-valid select, .form-group.is-valid textarea { border-color: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,0.08); }
+.form-group .status-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 0.9rem; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.form-group.is-valid .status-icon, .form-group.has-error .status-icon { opacity: 1; }
+.form-group.is-valid .status-icon::after { content: '✅'; }
+.form-group.has-error .status-icon::after { content: '❌'; }
+.form-group select ~ .status-icon { right: 32px; }
+.form-group:has(textarea) .status-icon { top: 36px; transform: none; }
+.form-group .char-counter { font-size: 0.7rem; color: var(--gray-400); text-align: right; margin-top: 2px; }
+.form-group .char-counter.warning { color: #d97706; }
+.form-group .char-counter.danger { color: #dc2626; }
+.btn-submit-loading { position: relative; pointer-events: none; opacity: 0.8; }
+.btn-submit-loading::after { content: ''; position: absolute; width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; right: 12px; top: 50%; transform: translateY(-50%); }
+@keyframes spin { to { transform: translateY(-50%) rotate(360deg); } }
+</style>
+<script>
+(function(){
+  'use strict';
+  const R = {
+    nome:{regex:/^[A-Za-zÀ-ÿ\s]{3,60}$/,msg:'Nome deve ter 3-60 caracteres (apenas letras).',msgEmpty:'Nome é obrigatório.'},
+    telefone:{regex:/^(\(\d{2}\)\s?)?\d{4,5}[-\s]?\d{4}$/,msg:'Formato: (21) 99999-9999.',msgEmpty:'Telefone/WhatsApp é obrigatório.'},
+    whatsapp:{regex:/^(\(\d{2}\)\s?)?\d{4,5}[-\s]?\d{4}$/,msg:'Formato: (21) 99999-9999.',msgEmpty:'WhatsApp é obrigatório.'},
+    email:{regex:/^[^\s@]+@[^\s@]+\.[^\s@]+$/,msg:'Email inválido.',msgEmpty:''},
+    mensagem:{min:10,max:500,msg:'Mensagem: 10-500 caracteres.',msgEmpty:'Mensagem é obrigatória.'},
+    assunto:{msgEmpty:'Selecione um assunto.'},
+    categoria_interesse:{msgEmpty:''},
+    cpf:{regex:/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/,msg:'CPF inválido.',msgEmpty:'CPF é obrigatório.'},
+    default:{msgEmpty:'Obrigatório.'}
+  };
+  function gE(i,m){const g=i.closest('.form-group');g.classList.remove('is-valid');g.classList.add('has-error');const e=g.querySelector('.error-msg');if(e)e.textContent=m;}
+  function gV(i){const g=i.closest('.form-group');g.classList.remove('has-error');g.classList.add('is-valid');}
+  function gC(i){const g=i.closest('.form-group');g.classList.remove('has-error','is-valid');}
+  function gR(i){const n=i.getAttribute('name'),t=i.getAttribute('type');if(t==='email')return R.email;return R[n]||R.default;}
+  function vCPF(c){c=c.replace(/[^\d]/g,'');if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;let s=0;for(let i=0;i<9;i++)s+=parseInt(c.charAt(i))*(10-i);let r=(s*10)%11;if(r===10)r=0;if(r!==parseInt(c.charAt(9)))return false;s=0;for(let i=0;i<10;i++)s+=parseInt(c.charAt(i))*(11-i);r=(s*10)%11;if(r===10)r=0;return r===parseInt(c.charAt(10));}
+  function vF(i){
+    const r=gR(i),v=i.value.trim(),req=i.hasAttribute('required');
+    if(!req&&v===''){gC(i);return true;}
+    if(req&&v===''){gE(i,r.msgEmpty||'Obrigatório.');return false;}
+    if(r.regex&&!r.regex.test(v)){gE(i,r.msg||'Inválido.');return false;}
+    if(r.min&&v.length<r.min){gE(i,'Mín: '+r.min+' chars.');return false;}
+    if(r.max&&v.length>r.max){gE(i,'Máx: '+r.max+' chars.');return false;}
+    if(i.getAttribute('name')==='cpf'&&v.length>=11&&!vCPF(v)){gE(i,'CPF inválido.');return false;}
+    gV(i);return true;
+  }
+  function mT(i){let v=i.value.replace(/\D/g,'');if(v.length<=2)i.value=v?'('+v:'';else if(v.length<=6)i.value='('+v.substring(0,2)+') '+v.substring(2);else if(v.length<=10)i.value='('+v.substring(0,2)+') '+v.substring(2,6)+'-'+v.substring(6);else i.value='('+v.substring(0,2)+') '+v.substring(2,7)+'-'+v.substring(7,11);}
+  function mC(i){let v=i.value.replace(/\D/g,'');if(v.length<=3)i.value=v;else if(v.length<=6)i.value=v.substring(0,3)+'.'+v.substring(3);else if(v.length<=9)i.value=v.substring(0,3)+'.'+v.substring(3,6)+'.'+v.substring(6);else i.value=v.substring(0,3)+'.'+v.substring(3,6)+'.'+v.substring(6,9)+'-'+v.substring(9,11);}
+  function initF(f){
+    const cs=f.querySelectorAll('input:not([type="hidden"]),select,textarea');
+    cs.forEach(i=>{
+      const g=i.closest('.form-group');if(!g)return;
+      if(!g.querySelector('.error-msg')){const d=document.createElement('div');d.className='error-msg';g.appendChild(d);}
+      if(!g.querySelector('.status-icon')){const d=document.createElement('div');d.className='status-icon';g.appendChild(d);}
+      if(i.tagName==='TEXTAREA'&&!g.querySelector('.char-counter')){const d=document.createElement('div');d.className='char-counter';d.textContent='0 / 500';g.appendChild(d);}
+      if(i.getAttribute('name')==='telefone'||i.getAttribute('name')==='whatsapp'){i.addEventListener('input',function(){mT(this)});i.setAttribute('maxlength','16');}
+      if(i.getAttribute('name')==='cpf'){i.addEventListener('input',function(){mC(this)});i.setAttribute('maxlength','14');}
+      let t;
+      i.addEventListener('input',function(){const e=this;clearTimeout(t);t=setTimeout(()=>vF(e),300);const g=e.closest('.form-group'),c=g?g.querySelector('.char-counter'):null;if(c){const max=parseInt(e.getAttribute('maxlength'))||500,l=e.value.length;c.textContent=l+' / '+max;c.classList.remove('warning','danger');if(l>max*0.9)c.classList.add('danger');else if(l>max*0.7)c.classList.add('warning');}});
+      i.addEventListener('blur',function(){if(this.value.trim()!=='')vF(this);});
+    });
+    f.addEventListener('submit',function(e){
+      let valid=true,first=null;
+      cs.forEach(i=>{if(!vF(i)){valid=false;if(!first)first=i;}});
+      if(!valid){e.preventDefault();if(first){first.focus();first.scrollIntoView({behavior:'smooth',block:'center'});}return false;}
+      const b=f.querySelector('button[type="submit"]');if(b){b.classList.add('btn-submit-loading');b.innerHTML+='&nbsp;&nbsp;';}
+    });
+  }
+  document.addEventListener('DOMContentLoaded',function(){document.querySelectorAll('.validate-form').forEach(initF);});
+})();
+</script>

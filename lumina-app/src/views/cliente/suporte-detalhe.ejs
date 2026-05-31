@@ -1,0 +1,56 @@
+<%- include('../partials/head') %>
+<body>
+  <div class="app-layout">
+    <%- include('../partials/cliente-sidebar') %>
+
+    <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburgerBtn">☰</button>
+        <h1>Chamado #<%= chamado.id %></h1>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <div class="mb-4"><a href="/cliente/suporte" class="btn btn-outline btn-sm">← Voltar</a></div>
+
+      <div class="card mb-4">
+        <div class="card-header card-header-flex">
+          <h3><%= chamado.assunto %></h3>
+          <div class="badge-group">
+            <span class="badge badge-secondary"><%= chamado.tipo %></span>
+            <% if (chamado.status === 'aberto') { %><span class="badge badge-warning">Aberto</span>
+            <% } else if (chamado.status === 'respondido') { %><span class="badge badge-success">Respondido</span>
+            <% } else { %><span class="badge badge-secondary"><%= chamado.status %></span><% } %>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="mb-4">
+            <div class="text-sm text-muted mb-1">Descrição</div>
+            <p><%= chamado.descricao %></p>
+          </div>
+          <div class="text-sm text-muted">
+            <span>Aberto em: <%= new Date(chamado.created_at).toLocaleString('pt-BR') %></span>
+            <% if (chamado.responsavel_nome) { %><span class="ml-2">Responsável: <%= chamado.responsavel_nome %></span><% } %>
+          </div>
+        </div>
+      </div>
+
+      <% if (chamado.resposta) { %>
+      <div class="card card-success-border">
+        <div class="card-header"><h4>Resposta</h4></div>
+        <div class="card-body">
+          <p><%= chamado.resposta %></p>
+          <% if (chamado.data_resposta) { %>
+            <div class="text-sm text-muted mt-2">Respondido em: <%= new Date(chamado.data_resposta).toLocaleString('pt-BR') %></div>
+          <% } %>
+        </div>
+      </div>
+      <% } %>
+
+    </div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+</body>
+</html>

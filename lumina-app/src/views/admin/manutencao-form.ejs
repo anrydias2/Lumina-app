@@ -1,0 +1,66 @@
+<%- include('../partials/admin-layout', {
+  title: 'Novo Plano de Manutenção',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="table-container manutencao-form-container">
+  <div class="table-header manutencao-form-header">
+    <h2 class="manutencao-form-title">Novo Plano de Manutenção Preventiva</h2>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert-error manutencao-form-error"><%= error %></div>
+  <% } %>
+
+  <form method="POST" action="/admin/manutencao/nova" class="manutencao-form-body">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Veículo <span class="required">*</span></label>
+        <select name="veiculo_id" required>
+          <option value="">Selecione o veículo...</option>
+          <% veiculos.forEach(v => { %><option value="<%= v.id %>" <%= plano && plano.veiculo_id == v.id ? 'selected' : '' %>><%= v.modelo %> (<%= v.placa %>) — KM: <%= v.km_rodado || 0 %></option><% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tipo de Manutenção <span class="required">*</span></label>
+        <select name="tipo" required>
+          <option value="">Selecione...</option>
+          <% [{v:'troca_oleo',l:'Troca de Óleo'},{v:'troca_pneus',l:'Troca de Pneus'},{v:'revisao_geral',l:'Revisão Geral'},{v:'filtros',l:'Filtros'},{v:'freios',l:'Freios'},{v:'correia',l:'Correia Dentada'},{v:'velas',l:'Velas de Ignição'},{v:'outro',l:'Outro'}].forEach(t => { %>
+            <option value="<%= t.v %>" <%= plano && plano.tipo === t.v ? 'selected' : '' %>><%= t.l %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Intervalo (KM) <span class="required">*</span></label>
+        <input type="number" name="intervalo_km" required min="1" placeholder="Ex: 10000" value="<%= plano ? plano.intervalo_km : '' %>">
+        <small class="text-muted">KM entre cada manutenção</small>
+      </div>
+      <div class="form-group">
+        <label>Intervalo (Dias)</label>
+        <input type="number" name="intervalo_dias" min="1" placeholder="Ex: 180" value="<%= plano ? plano.intervalo_dias : '' %>">
+        <small class="text-muted">Opcional: prazo em dias</small>
+      </div>
+      <div class="form-group">
+        <label>KM da Última Realização</label>
+        <input type="number" name="km_ultima_realizacao" min="0" placeholder="Ex: 50000" value="<%= plano ? plano.km_ultima_realizacao : '' %>">
+      </div>
+      <div class="form-group">
+        <label>Data da Última Realização</label>
+        <input type="date" name="data_ultima_realizacao" value="<%= plano ? plano.data_ultima_realizacao : '' %>">
+      </div>
+      <div class="form-group full-width">
+        <label>Descrição</label>
+        <textarea name="descricao" rows="3" placeholder="Detalhes da manutenção..."><%= plano ? plano.descricao : '' %></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Criar Plano
+      </button>
+      <a href="/admin/manutencao" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<%- include('../partials/admin-layout-close')%>

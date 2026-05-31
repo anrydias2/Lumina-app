@@ -1,0 +1,843 @@
+/* ============================================================
+   LUMINA — Páginas Públicas (Design System 2.0)
+   Páginas: veiculo-detalhes, acompanhar
+   ============================================================ */
+
+/* ---- VEICULO DETALHES ---- */
+.veiculo-hero {
+  background: linear-gradient(135deg, var(--dark) 0%, var(--dark-2) 100%);
+  padding: 48px 24px;
+  color: var(--white);
+}
+.veiculo-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: center;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.veiculo-hero-image {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--dark-3);
+  aspect-ratio: 16/10;
+}
+.veiculo-hero-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.veiculo-hero-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 5rem;
+}
+.veiculo-hero-info h1 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 800;
+  margin: 12px 0 8px;
+}
+.veiculo-hero-subtitle {
+  color: var(--gray-400);
+  font-size: 1.1rem;
+  margin-bottom: 16px;
+}
+.veiculo-hero-price { margin-top: 16px; }
+.price-value {
+  font-size: 2rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.price-period {
+  font-size: 1rem;
+  color: var(--gray-400);
+  margin-left: 4px;
+}
+
+/* ---- SPECS ---- */
+.specs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.spec-card {
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  transition: all var(--transition);
+}
+.spec-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+.spec-icon { font-size: 1.5rem; margin-bottom: 8px; }
+.spec-label { font-size: 0.8rem; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+.spec-value { font-size: 1rem; font-weight: 700; color: var(--gray-800); }
+
+/* ---- GALERIA ---- */
+.galeria-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+.galeria-item {
+  border-radius: var(--radius);
+  overflow: hidden;
+  aspect-ratio: 4/3;
+}
+.galeria-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--transition);
+}
+.galeria-item:hover img { transform: scale(1.05); }
+
+/* ---- BADGES ---- */
+.badge-lg { font-size: 0.85rem; padding: 6px 14px; }
+.badge-sm { font-size: 0.8rem; }
+
+/* ---- SECTIONS ---- */
+.section-alt { background: var(--gray-50); }
+
+/* ---- ACOMPANHAR ---- */
+.acompanhar-page { padding: 40px 20px 60px; }
+.acompanhar-container { max-width: 700px; margin: 0 auto; }
+.acompanhar-header { text-align: center; margin-bottom: 32px; }
+.acompanhar-header h1 { font-size: 1.75rem; font-weight: 800; margin-bottom: 8px; }
+.acompanhar-header p { color: var(--gray-600); }
+
+.busca-box {
+  background: var(--white); border: 1px solid var(--gray-200);
+  border-radius: var(--radius); padding: 28px; margin-bottom: 24px;
+  box-shadow: var(--shadow-sm);
+}
+.busca-box .form-group { margin-bottom: 16px; }
+.busca-box label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--gray-700); margin-bottom: 6px; }
+.busca-box .input-wrapper { display: flex; gap: 8px; }
+.busca-box input[type="text"] {
+  flex: 1; padding: 14px 18px; border: 2px solid var(--gray-200);
+  border-radius: var(--radius-sm); font-size: 1.1rem; font-family: monospace;
+  font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+  transition: border-color 0.2s;
+}
+.busca-box input[type="text"]:focus {
+  outline: none; border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.1);
+}
+.busca-box input[type="text"]::placeholder {
+  font-family: 'Inter', sans-serif; font-weight: 400; letter-spacing: 0;
+  text-transform: none; font-size: 0.95rem; color: var(--gray-400);
+}
+.busca-box .btn { padding: 14px 28px; white-space: nowrap; }
+.busca-hint { font-size: 0.8rem; color: var(--gray-500); margin-top: 10px; }
+
+.resultado-box {
+  background: var(--white); border: 1px solid var(--gray-200);
+  border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm);
+}
+.resultado-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 20px 24px; border-bottom: 1px solid var(--gray-100);
+}
+.resultado-header-left h2 { font-size: 1.2rem; margin: 0 0 4px; }
+.resultado-header-left .codigo { font-family: monospace; color: var(--gray-500); font-size: 0.85rem; }
+
+.status-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 14px; border-radius: 20px; font-size: 0.8rem;
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.status-novo { background: #fef3c7; color: #92400e; }
+.status-aprovado { background: #dcfce7; color: #166534; }
+.status-reprovado { background: #fee2e2; color: #991b1b; }
+.status-expirado { background: #f3f4f6; color: #6b7280; }
+.status-ativa { background: #dcfce7; color: #166534; }
+.status-encerrada { background: #f3f4f6; color: #6b7280; }
+.status-inadimplente { background: #fee2e2; color: #991b1b; }
+.status-cancelada { background: #f3f4f6; color: #6b7280; }
+.status-aguardando_assinatura { background: #fef3c7; color: #92400e; }
+
+.timeline-section { padding: 24px; }
+.timeline-title {
+  font-size: 0.85rem; font-weight: 600; color: var(--gray-500);
+  text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 20px;
+}
+.timeline { position: relative; }
+.timeline-item { display: flex; gap: 16px; padding-bottom: 24px; position: relative; }
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-line {
+  position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--gray-200);
+}
+.timeline-item:last-child .timeline-line { display: none; }
+.timeline-dot {
+  width: 32px; height: 32px; min-width: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 0.9rem; z-index: 1;
+  background: var(--gray-200); color: var(--gray-500);
+}
+.timeline-dot.active { background: #dcfce7; color: #16a34a; }
+.timeline-dot.current { background: #22c55e; color: white; box-shadow: 0 0 0 4px rgba(34,197,94,0.2); }
+.timeline-dot.error { background: #fee2e2; color: #dc2626; }
+.timeline-content { flex: 1; padding-top: 4px; }
+.timeline-content strong { display: block; font-size: 0.9rem; color: var(--gray-800); margin-bottom: 2px; }
+.timeline-content small { font-size: 0.8rem; color: var(--gray-500); }
+
+.info-section { padding: 0 24px 24px; }
+.info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.info-item { background: var(--gray-50); border-radius: var(--radius-sm); padding: 12px 16px; }
+.info-item label { display: block; font-size: 0.7rem; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+.info-item span { font-size: 0.9rem; font-weight: 600; color: var(--gray-800); }
+
+.observacoes-section { padding: 0 24px 24px; }
+.observacoes-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius-sm); padding: 14px 18px; }
+.observacoes-box label { display: block; font-size: 0.75rem; font-weight: 600; color: #92400e; margin-bottom: 4px; }
+.observacoes-box p { font-size: 0.9rem; color: #78350f; margin: 0; line-height: 1.5; }
+
+.acoes-section { padding: 0 24px 24px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+.erro-box { background: #fef2f2; border: 1px solid #fecaca; border-radius: var(--radius); padding: 20px 24px; text-align: center; margin-bottom: 24px; }
+.erro-box .erro-icon { font-size: 2.5rem; margin-bottom: 12px; }
+.erro-box h3 { color: #991b1b; margin: 0 0 8px; }
+.erro-box p { color: #dc2626; font-size: 0.9rem; margin: 0; }
+
+.info-box { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius); padding: 20px 24px; margin-top: 24px; }
+.info-box h4 { color: #166534; margin: 0 0 8px; font-size: 0.95rem; }
+.info-box p { color: #16a34a; font-size: 0.85rem; margin: 0; line-height: 1.5; }
+.info-box--center { text-align: center; }
+
+/* ---- RESPONSIVE ---- */
+@media (max-width: 600px) {
+  .acompanhar-header h1 { font-size: 1.4rem; }
+  .busca-box .input-wrapper { flex-direction: column; }
+  .busca-box .btn { width: 100%; justify-content: center; }
+  .info-grid { grid-template-columns: 1fr; }
+  .resultado-header { flex-direction: column; gap: 10px; align-items: flex-start; }
+}
+@media (max-width: 768px) {
+  .veiculo-hero-grid { grid-template-columns: 1fr; gap: 24px; }
+  .specs-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---- WIZARD (INTERESSE) ---- */
+.wizard-container { max-width: 720px; margin: 0 auto; padding: 32px 16px 60px; }
+.wizard-header { text-align: center; margin-bottom: 32px; }
+.wizard-header h1 { font-size: 1.75rem; font-weight: 800; margin-bottom: 8px; }
+.wizard-header p { color: var(--gray-600); }
+.veiculo-badge { display: inline-flex; align-items: center; gap: 8px; background: var(--primary-bg); border-radius: var(--radius-full); padding: 8px 16px; margin-top: 12px; font-weight: 600; color: var(--primary-dark); }
+
+.wizard-steps { display: flex; align-items: center; justify-content: center; margin-bottom: 36px; gap: 0; }
+.wizard-step-dot { width: 44px; height: 44px; border-radius: 50%; background: var(--gray-200); color: var(--gray-500); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; transition: all 0.3s; flex-shrink: 0; position: relative; }
+.wizard-step-dot.active { background: var(--primary); color: #fff; box-shadow: 0 0 0 4px rgba(102,126,234,0.2); }
+.wizard-step-dot.done { background: #10b981; color: #fff; }
+.wizard-step-dot .step-label { position: absolute; bottom: -22px; font-size: 0.65rem; font-weight: 600; color: var(--gray-500); white-space: nowrap; transition: color 0.3s; }
+.wizard-step-dot.active .step-label { color: var(--primary); }
+.wizard-step-dot.done .step-label { color: #10b981; }
+.wizard-step-line { width: 50px; height: 3px; background: var(--gray-200); transition: background 0.3s; flex-shrink: 0; margin-bottom: 22px; }
+.wizard-step-line.done { background: #10b981; }
+
+.wizard-step-content { display: none; animation: stepFadeIn 0.35s ease; }
+.wizard-step-content.active { display: block; }
+@keyframes stepFadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.step-title { font-size: 1.3rem; font-weight: 700; color: var(--gray-900); margin-bottom: 6px; }
+.step-desc { color: var(--gray-600); font-size: 0.9rem; margin-bottom: 24px; line-height: 1.5; }
+
+.wizard-section { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 24px; margin-bottom: 20px; }
+.wizard-section-title { font-size: 1rem; font-weight: 700; color: var(--gray-900); margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--gray-200); display: flex; align-items: center; gap: 8px; }
+
+.upload-box { border: 2px dashed var(--gray-300); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; transition: all var(--transition); position: relative; }
+.upload-box:hover { border-color: var(--primary); background: var(--primary-bg); }
+.upload-box.has-file { border-color: var(--success); background: var(--success-bg); }
+.upload-box.uploading { border-color: #f59e0b; background: #fffbeb; }
+.upload-box-header { display: flex; align-items: center; gap: 12px; }
+.upload-box-header strong { display: block; font-size: 0.95rem; color: var(--gray-800); }
+.upload-box-header small { display: block; font-size: 0.8rem; color: var(--gray-500); font-weight: 400; }
+.upload-icon { font-size: 1.5rem; flex-shrink: 0; }
+
+.upload-preview { display: none; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 14px; background: var(--white); border-radius: var(--radius-sm); border: 1px solid var(--gray-200); }
+.file-icon { font-size: 1.2rem; }
+.file-name { flex: 1; font-size: 0.85rem; color: var(--gray-700); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-remove { background: none; border: none; color: var(--gray-500); cursor: pointer; font-size: 1rem; padding: 2px 6px; border-radius: 4px; transition: all 0.15s; }
+.file-remove:hover { background: #fee2e2; color: #dc2626; }
+
+.upload-loading { display: none; margin-top: 12px; padding: 12px 16px; background: #fffbeb; border-radius: var(--radius-sm); border: 1px solid #fde68a; color: #92400e; font-size: 0.85rem; font-weight: 500; }
+.upload-loading.active { display: flex; align-items: center; gap: 8px; }
+.upload-loading .spinner { width: 16px; height: 16px; border: 2px solid #fde68a; border-top-color: #f59e0b; border-radius: 50%; animation: spin 0.6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.extracted-data { display: none; margin-top: 16px; padding: 16px; background: #f0fdf4; border-radius: var(--radius-sm); border: 1px solid #bbf7d0; }
+.extracted-data.active { display: block; }
+.extracted-title { font-weight: 700; color: #166534; font-size: 0.85rem; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.extracted-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.extracted-field { display: flex; flex-direction: column; gap: 2px; }
+.extracted-field.full-width { grid-column: 1 / -1; }
+.extracted-label { font-size: 0.65rem; color: #16a34a; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+.extracted-value { font-weight: 600; color: #166534; font-size: 0.85rem; }
+
+.review-section { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.review-section h4 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gray-500); margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--gray-100); }
+.review-section h4 .edit-link { font-size: 0.75rem; color: var(--primary); margin-left: 8px; }
+.review-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.review-item { display: flex; flex-direction: column; gap: 2px; }
+.review-item .label { font-size: 0.7rem; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+.review-item .value { font-weight: 600; color: var(--gray-900); font-size: 0.9rem; }
+.review-item .value.empty { color: var(--gray-400); font-style: italic; }
+.review-status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+.review-status.ok { background: #dcfce7; color: #16a34a; }
+.review-status.pending { background: #fef3c7; color: #d97706; }
+
+.wizard-nav { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--gray-200); }
+.wizard-nav .btn { min-width: 140px; justify-content: center; }
+.wizard-nav .btn-prev { background: var(--gray-100); color: var(--gray-700); }
+.wizard-nav .btn-prev:hover { background: var(--gray-200); }
+.wizard-nav .btn-success { background: #16a34a; color: #fff; }
+.wizard-nav .btn-success:hover { background: #15803d; }
+
+.wizard-progress { width: 100%; height: 4px; background: var(--gray-200); border-radius: 2px; margin-bottom: 28px; overflow: hidden; }
+.wizard-progress-bar { height: 100%; width: 25%; background: linear-gradient(90deg, var(--primary), #10b981); border-radius: 2px; transition: width 0.4s ease; }
+
+.wizard-success { text-align: center; }
+.wizard-success .success-icon { font-size: 3rem; margin-bottom: 12px; }
+.wizard-success h3 { color: #166534; margin-bottom: 8px; font-size: 1.2rem; }
+.wizard-success p { color: #166534; font-size: 0.9rem; margin-bottom: 16px; }
+
+.alert-error { background: var(--danger-bg); border: 1px solid rgba(239,68,68,0.2); border-radius: var(--radius); padding: 14px 18px; margin-bottom: 24px; color: #991b1b; font-size: 0.9rem; }
+
+@media (max-width: 600px) {
+  .extracted-fields, .review-grid { grid-template-columns: 1fr; }
+  .wizard-step-line { width: 30px; }
+  .wizard-step-dot { width: 36px; height: 36px; font-size: 0.8rem; }
+  .wizard-nav .btn { min-width: 100px; padding: 10px 16px; font-size: 0.85rem; }
+  #casamento-upload-box { display: none; }
+}
+
+/* ---- WIZARD UNIFICADO: VEÍCULO + CONTRATO + GARANTIA ---- */
+.veiculo-grid-cards { display: flex; flex-direction: column; gap: 10px; }
+.veiculo-card-unified { background: var(--white); border: 2px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; cursor: pointer; transition: all 0.2s; position: relative; display: flex; flex-direction: row; align-items: stretch; min-height: 80px; }
+.veiculo-card-unified:hover { border-color: var(--primary); box-shadow: 0 4px 16px rgba(102,126,234,0.12); }
+.veiculo-card-unified.selected { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(102,126,234,0.15); background: #fafbff; }
+.veiculo-card-photo { width: 100px; min-height: 80px; flex-shrink: 0; overflow: hidden; background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); display: flex; align-items: center; justify-content: center; }
+.veiculo-card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.veiculo-card-placeholder { color: var(--gray-400); width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+.veiculo-card-placeholder svg { width: 32px; height: 32px; }
+.veiculo-card-info { padding: 10px 14px; flex: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; gap: 4px; }
+.veiculo-card-name { font-weight: 600; font-size: 0.85rem; color: var(--gray-900); line-height: 1.3; }
+.veiculo-card-plate { font-size: 0.65rem; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.5px; }
+.veiculo-card-price { font-weight: 700; font-size: 0.9rem; color: var(--primary); }
+.veiculo-card-price small { font-size: 0.65rem; font-weight: 400; color: var(--gray-500); }
+.veiculo-card-check { position: absolute; top: 8px; right: 8px; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: #fff; display: none; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; box-shadow: 0 2px 6px rgba(102,126,234,0.35); }
+.veiculo-card-unified.selected .veiculo-card-check { display: flex; }
+.veiculo-card-check.checked { display: flex; }
+
+@media (min-width: 601px) {
+  .veiculo-grid-cards { gap: 12px; }
+  .veiculo-card-photo { width: 140px; min-height: 100px; }
+  .veiculo-card-unified { min-height: 100px; }
+  .veiculo-card-name { font-size: 1rem; }
+  .veiculo-card-plate { font-size: 0.75rem; }
+  .veiculo-card-price { font-size: 1.05rem; }
+}
+
+.contract-models { display: flex; flex-direction: column; gap: 10px; }
+.contract-card { background: var(--white); border: 2px solid var(--gray-200); border-radius: var(--radius); padding: 14px 16px; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; }
+.contract-card:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(102,126,234,0.15); }
+.contract-card.selected { border-color: var(--primary); background: var(--primary-bg); box-shadow: 0 0 0 3px rgba(102,126,234,0.2); }
+.contract-card-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.contract-card-icon { font-size: 2rem; flex-shrink: 0; }
+.contract-card-header strong { font-size: 1rem; color: var(--gray-900); }
+.contract-card-header small { font-size: 0.8rem; color: var(--gray-500); }
+.contract-card-check { margin-left: auto; width: 24px; height: 24px; border-radius: 50%; background: var(--gray-200); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; color: var(--white); transition: all 0.2s; }
+.contract-card.selected .contract-card-check { background: var(--primary); }
+.contract-card-body { flex: 1; }
+.contract-feature { font-size: 0.85rem; color: var(--gray-700); margin-bottom: 6px; }
+.contract-card-footer { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--gray-200); }
+
+.selection-summary-box { background: var(--primary-bg); border: 2px solid var(--primary); border-radius: var(--radius); padding: 20px; margin-top: 20px; }
+.selection-summary-title { font-weight: 700; font-size: 0.95rem; color: var(--primary-dark); margin-bottom: 12px; }
+.selection-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+.selection-summary-item { text-align: center; }
+.selection-summary-item .ssl { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--gray-500); font-weight: 600; margin-bottom: 4px; }
+.selection-summary-item .ssv { display: block; font-weight: 700; font-size: 0.9rem; color: var(--gray-900); }
+.selection-summary-valores { border-top: 1px solid rgba(102,126,234,0.2); padding-top: 12px; }
+.ssv-row { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 6px; }
+.ssv-row span { color: var(--gray-600); }
+.ssv-row strong { color: var(--gray-900); }
+
+@media (max-width: 600px) {
+  .veiculo-card-photo { width: 80px; min-height: 70px; }
+  .veiculo-card-info { padding: 8px 10px; }
+  .veiculo-card-name { font-size: 0.8rem; }
+  .veiculo-card-price { font-size: 0.85rem; }
+  .selection-summary-grid { grid-template-columns: 1fr; gap: 8px; }
+}
+
+@media (min-width: 601px) {
+  .contract-models { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .contract-models:has(.contract-garantia) { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ---- ASSINAR CONTRATO ---- */
+.assinar-section { padding-top: 40px; padding-bottom: 60px; }
+.assinar-container { max-width: 720px; }
+.assinar-header { text-align: center; margin-bottom: 32px; }
+.assinar-icon { font-size: 3rem; margin-bottom: 12px; }
+.assinar-header h1 { font-size: 1.5rem; font-weight: 800; margin-bottom: 8px; }
+.assinar-header p { color: var(--gray-600); }
+.assinar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.assinar-grid h4 { font-size: 0.8rem; color: var(--gray-500); text-transform: uppercase; margin-bottom: 8px; }
+.assinar-grid .value { font-weight: 600; }
+.card-highlight { border: 2px solid var(--gray-200); }
+.card-highlight.card-primary { border-color: var(--primary); }
+.card-highlight.card-success { border-color: var(--success); }
+.card-header-primary { background: var(--primary-bg); }
+.card-header-primary h2 { color: var(--primary-dark); }
+.card-header-success { background: var(--success-bg); }
+.card-header-success h3 { color: #166534; }
+.contract-text { background: var(--gray-50); border-radius: var(--radius-sm); padding: 20px; font-family: 'Courier New', monospace; font-size: 0.85rem; line-height: 1.6; white-space: pre-wrap; max-height: 400px; overflow-y: auto; border: 1px solid var(--gray-200); }
+.checkbox-card { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; padding: 16px; background: var(--gray-50); border-radius: var(--radius); border: 1px solid var(--gray-200); margin-bottom: 20px; }
+.checkbox-card input { margin-top: 3px; width: 18px; height: 18px; accent-color: #16a34a; flex-shrink: 0; }
+.checkbox-label { font-size: 0.9rem; line-height: 1.5; }
+.btn-lg { padding: 14px; font-size: 1rem; }
+.btn-block { width: 100%; justify-content: center; }
+.mb-6 { margin-bottom: 24px; }
+.text-center { text-align: center; }
+.text-sm { font-size: 0.8rem; }
+
+@media (max-width: 600px) {
+  .assinar-grid { grid-template-columns: 1fr; }
+}
+
+/* ---- SUCESSO ---- */
+.sucesso-section { padding-top: 60px; padding-bottom: 80px; }
+.sucesso-container { max-width: 600px; text-align: center; }
+.sucesso-icon { font-size: 4rem; margin-bottom: 16px; }
+.sucesso-title { font-size: 1.75rem; font-weight: 800; margin-bottom: 12px; color: #166534; }
+.sucesso-subtitle { color: var(--gray-600); font-size: 1.05rem; margin-bottom: 32px; }
+.sucesso-passos { background: var(--success-bg); border: 1px solid rgba(34,197,94,0.2); border-radius: var(--radius); padding: 24px; margin-bottom: 32px; text-align: left; }
+.sucesso-passos h3 { color: #166534; margin-bottom: 16px; }
+.sucesso-passos ol { padding-left: 20px; color: #166534; line-height: 2; }
+.sucesso-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+@media (max-width: 600px) {
+  .sucesso-actions { flex-direction: column; }
+  .sucesso-actions .btn { width: 100%; justify-content: center; }
+}
+
+/* Upload sequential lock/unlock */
+.upload-box.upload-locked { opacity: 0.5; pointer-events: none; background: var(--gray-100); border-color: var(--gray-200); }
+.upload-box.upload-locked .upload-box-header { color: var(--color-muted); }
+.upload-box.upload-locked .upload-icon { filter: grayscale(1); }
+.upload-unlock-msg { display: none; align-items: center; gap: 6px; padding: 8px 12px; background: #fefce8; border: 1px solid #fde68a; border-radius: var(--radius-sm); margin-bottom: 12px; font-size: 0.8rem; color: #92400e; }
+.upload-box.upload-locked .upload-unlock-msg { display: flex; }
+.upload-box.upload-unlocked { opacity: 1; pointer-events: auto; }
+.upload-box.upload-success { border-color: var(--color-success); background: #f0fdf4; }
+.upload-box.upload-success .upload-box-header { color: #166534; }
+.upload-success-badge { display: none; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--color-success); font-weight: 600; margin-left: auto; }
+.upload-box.upload-success .upload-success-badge { display: flex; }
+
+/* Review vehicle card */
+.review-vehicle-card { display: flex; align-items: center; gap: 16px; padding: 16px; background: var(--gray-100); border-radius: var(--radius); border: 1px solid var(--color-border); }
+.review-vehicle-photo { width: 80px; height: 60px; border-radius: var(--radius-sm); background: var(--gray-200); display: flex; align-items: center; justify-content: center; font-size: 2rem; flex-shrink: 0; overflow: hidden; background-size: cover; background-position: center; }
+.review-vehicle-info { display: flex; flex-direction: column; gap: 2px; }
+.review-vehicle-name { font-weight: 700; font-size: 1rem; }
+.review-vehicle-plate { font-size: 0.85rem; color: var(--color-muted); }
+.review-vehicle-price { font-size: 0.9rem; color: var(--color-success); font-weight: 600; }
+
+/* Contract model cards */
+.contract-models { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.contract-card { border: 2px solid var(--color-border); border-radius: var(--radius); padding: 20px; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; gap: 12px; background: #fff; position: relative; }
+.contract-card:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(102,126,234,0.12); transform: translateY(-2px); }
+.contract-card.selected { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(102,126,234,0.15); background: #f8f9ff; }
+.contract-card.selected .contract-card-check { opacity: 1; transform: scale(1); }
+.contract-card-header { display: flex; align-items: center; gap: 12px; }
+.contract-card-icon { font-size: 2rem; flex-shrink: 0; }
+.contract-card-title { flex: 1; }
+.contract-card-title strong { font-size: 0.95rem; display: block; }
+.contract-card-title small { color: var(--color-muted); font-size: 0.8rem; }
+.contract-card-check { width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 700; opacity: 0; transform: scale(0.5); transition: all 0.2s; flex-shrink: 0; }
+.contract-card-body { display: flex; flex-direction: column; gap: 8px; }
+.contract-feature { font-size: 0.85rem; color: var(--gray-600); display: flex; align-items: flex-start; gap: 6px; }
+.contract-card-footer { display: flex; align-items: center; justify-content: space-between; padding-top: 8px; border-top: 1px solid var(--color-border); margin-top: auto; }
+.contract-card .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+.contract-card .badge-success { background: #dcfce7; color: #166534; }
+.contract-card .badge-info { background: #dbeafe; color: #1e40af; }
+.contract-card .badge-warning { background: #fef3c7; color: #92400e; }
+
+/* Review contract card */
+.review-contract-card { display: flex; align-items: center; gap: 16px; padding: 16px; background: var(--gray-100); border-radius: var(--radius); border: 1px solid var(--color-border); }
+.review-contract-icon { font-size: 2rem; flex-shrink: 0; }
+.review-contract-info { display: flex; flex-direction: column; gap: 2px; }
+.review-contract-name { font-weight: 700; font-size: 0.95rem; }
+.review-contract-detail { font-size: 0.8rem; color: var(--color-muted); }
+
+/* Contract table */
+.contract-table-section { margin-top: 20px; }
+.contract-table-title { font-size: 0.9rem; font-weight: 600; color: var(--gray-600); margin-bottom: 10px; }
+.contract-table-wrapper { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--color-border); }
+.contract-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.contract-table th { background: var(--gray-100); padding: 10px 12px; text-align: left; font-weight: 600; color: var(--gray-600); border-bottom: 2px solid var(--color-border); white-space: nowrap; }
+.contract-table td { padding: 10px 12px; border-bottom: 1px solid var(--color-border); }
+.contract-table tr:last-child td { border-bottom: none; }
+.contract-table tr:hover td { background: #f8f9ff; }
+
+/* Contract summary box (locação padrão) */
+.contract-summary-box { display: flex; align-items: center; gap: 16px; padding: 16px; background: #f0fdf4; border-radius: var(--radius); border: 1px solid #bbf7d0; }
+.contract-summary-icon { font-size: 2rem; flex-shrink: 0; }
+.contract-summary-text { display: flex; flex-direction: column; gap: 4px; }
+.contract-summary-text strong { font-size: 1rem; color: #166534; }
+.contract-summary-text span { font-size: 0.85rem; color: #16a34a; }
+
+/* Wizard section title */
+.wizard-section-title { font-size: 0.85rem; font-weight: 700; color: var(--gray-600); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+
+/* Contract feature flex */
+.contract-flex { font-size: 0.85rem; color: var(--gray-600); display: flex; align-items: flex-start; gap: 6px; }
+
+@media (max-width: 640px) {
+  .contract-models { grid-template-columns: 1fr; }
+  .contract-table { font-size: 0.75rem; }
+  .contract-table th, .contract-table td { padding: 8px 6px; }
+}
+
+/* ============================================================
+   ETAPA 4 — Documentos da Garantia (Fiador / Avalista)
+   ============================================================ */
+
+/* Container da etapa de garantia */
+.step-garante-docs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px;
+  background: var(--white);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+}
+.step-garante-docs .form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.step-garante-docs .form-group {
+  margin-bottom: 0;
+}
+.step-garante-docs .form-group.full-width {
+  grid-column: 1 / -1;
+}
+.step-garante-docs label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--gray-700);
+  margin-bottom: 4px;
+  display: block;
+}
+.step-garante-docs input[type="text"],
+.step-garante-docs input[type="file"] {
+  font-size: 0.9rem;
+  padding: 8px 12px;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-sm);
+  width: 100%;
+}
+.step-garante-docs .garante-tipo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.step-garante-docs .garante-tipo-badge.fiador {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.step-garante-docs .garante-tipo-badge.avalista {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* Upload preview para PDF */
+.upload-preview-pdf {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gray-200);
+  margin-top: 8px;
+}
+.upload-preview-pdf.active {
+  display: flex;
+}
+.upload-preview-pdf .pdf-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+.upload-preview-pdf .pdf-name {
+  flex: 1;
+  font-size: 0.8rem;
+  color: var(--gray-700);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.upload-preview-pdf .pdf-remove {
+  background: none;
+  border: none;
+  color: var(--gray-400);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+.upload-preview-pdf .pdf-remove:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* Upload loading / spinner */
+.upload-loading {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #fffbeb;
+  border-radius: var(--radius-sm);
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-top: 8px;
+}
+.upload-loading.active {
+  display: flex;
+}
+.upload-loading .spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #fde68a;
+  border-top-color: #f59e0b;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+/* Info box da garantia selecionada */
+.garante-info-box {
+  padding: 12px 16px;
+  background: #f0fdf4;
+  border-radius: var(--radius-sm);
+  border: 1px solid #bbf7d0;
+  margin-bottom: 16px;
+}
+.garante-info-box p {
+  font-size: 0.8rem;
+  color: #166534;
+  margin: 0;
+  line-height: 1.5;
+}
+.garante-info-box strong {
+  color: #15803d;
+}
+
+/* Breakpoint mobile ≤ 640px */
+@media (max-width: 640px) {
+  .step-garante-docs .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .step-garante-docs {
+    padding: 12px;
+  }
+  .upload-preview-pdf {
+    padding: 8px 10px;
+  }
+  .upload-preview-pdf .pdf-name {
+    font-size: 0.75rem;
+  }
+  .upload-loading {
+    padding: 10px 12px;
+    font-size: 0.8rem;
+  }
+  .garante-info-box {
+    padding: 10px 12px;
+  }
+}
+
+/* ============================================================
+   MODALIDADES E GARANTIAS — veiculo-detalhes.ejs
+   ============================================================ */
+.section-modalidades {
+  background: var(--white);
+  padding: 48px 24px;
+}
+.section-modalidades .section-subtitle {
+  color: var(--gray-500);
+  font-size: 0.95rem;
+  margin-top: 4px;
+}
+
+.modalidade-block {
+  margin-bottom: 32px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+.modalidade-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 24px;
+  background: var(--gray-50);
+  border-bottom: 1px solid var(--gray-200);
+}
+.modalidade-icon {
+  font-size: 2rem;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.modalidade-header h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--dark);
+  margin: 0 0 4px;
+}
+.modalidade-desc {
+  font-size: 0.85rem;
+  color: var(--gray-500);
+  margin: 0;
+}
+
+.garantia-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding: 20px 24px;
+}
+
+.garantia-card {
+  border: 2px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+}
+.garantia-card:hover {
+  border-color: var(--primary);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  transform: translateY(-2px);
+}
+.garantia-card.selected {
+  border-color: var(--primary);
+  background: #f0fdf4;
+  box-shadow: 0 0 0 3px rgba(34,197,94,0.15);
+}
+.garantia-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.garantia-card-header strong {
+  font-size: 0.9rem;
+  color: var(--dark);
+}
+.garantia-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+.garantia-feature {
+  font-size: 0.78rem;
+  color: var(--gray-600);
+  line-height: 1.4;
+}
+.garantia-card .garanta-cta-btn {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 0.8rem;
+  padding: 6px 12px;
+}
+
+/* Mobile modalidades */
+/* ============================================================
+   MODALIDADES SEQUENCIAIS — veiculo-detalhes.ejs (P2)
+   ============================================================ */
+.modalidade-step { margin-bottom: 24px; }
+.step-label { font-size: 0.8rem; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+
+.modalidade-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mod-card {
+  display: flex; align-items: center; gap: 14px; padding: 18px;
+  border: 2px solid var(--gray-200); border-radius: var(--radius-md);
+  cursor: pointer; transition: all 0.2s;
+}
+.mod-card:hover { border-color: var(--primary); box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+.mod-card.selected { border-color: var(--primary); background: #f0fdf4; box-shadow: 0 0 0 3px rgba(34,197,94,0.15); }
+.mod-card-icon { font-size: 1.8rem; flex-shrink: 0; }
+.mod-card-info strong { display: block; font-size: 0.95rem; color: var(--dark); }
+.mod-card-info small { display: block; color: var(--gray-500); font-size: 0.8rem; margin-top: 2px; }
+.mod-card-check { margin-left: auto; width: 24px; height: 24px; border-radius: 50%; background: var(--gray-200); color: transparent; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; transition: all 0.2s; flex-shrink: 0; }
+.mod-card.selected .mod-card-check { background: var(--primary); color: #fff; }
+
+.garantia-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.garantia-card {
+  border: 2px solid var(--gray-200); border-radius: var(--radius-md);
+  padding: 16px; cursor: pointer; transition: all 0.2s;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.garantia-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+.garantia-card.selected { border-color: var(--primary); background: #f0fdf4; box-shadow: 0 0 0 3px rgba(34,197,94,0.15); }
+.garantia-card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.garantia-card-header strong { font-size: 0.9rem; }
+.garantia-card-body { display: flex; flex-direction: column; gap: 4px; }
+.garantia-card-body span { font-size: 0.78rem; color: var(--gray-600); line-height: 1.4; }
+
+#vd-cta-box { animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.vd-cta-resume { font-weight: 500; color: var(--gray-600) !important; }
+
+/* Mobile */
+@media (max-width: 768px) {
+  .modalidade-cards { grid-template-columns: 1fr; }
+  .garantia-cards { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .section-modalidades { padding: 24px 16px; }
+  .mod-card { padding: 14px; }
+  .mod-card-icon { font-size: 1.4rem; }
+  .garantia-card { padding: 12px; }
+}
+
+/* Legacy modalidades cleanup */
+.modalidade-block, .modalidade-header, .modalidade-icon, .modalidade-desc,
+.garantia-options, .garanta-cta-btn, .garante-tipo-badge { display: none !important; }
+
+@media (max-width: 900px) {
+  .garantia-options { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .section-modalidades { padding: 24px 16px; }
+  .modalidade-header { padding: 14px 16px; }
+  .modalidade-icon { font-size: 1.5rem; }
+  .garantia-options { padding: 14px 16px; gap: 12px; }
+  .garantia-card { padding: 12px; }
+}

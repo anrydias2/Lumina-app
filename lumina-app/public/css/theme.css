@@ -1,0 +1,59 @@
+/* ============================================================
+   LUMINA DESIGN SYSTEM 2.0 — theme.css
+   ============================================================
+   Paleta de cores, tipografia e variáveis base.
+   Carregado antes do style.css para permitir overrides.
+   ============================================================ */
+
+:root {
+  /* === GRADIENTE PRINCIPAL === */
+  --gradient-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --gradient-primary-start: #667eea;
+  --gradient-primary-end: #764ba2;
+
+  /* === PRIMÁRIA (elementos sólidos) === */
+  --color-primary: #667eea;
+  --color-primary-hover: #5a6fd8;
+  --color-primary-bg: #f0f0ff;
+
+  /* === SEMÂNTICAS (status) === */
+  --color-success: #16A34A;
+  --color-success-bg: #DCFCE7;
+  --color-warning: #D97706;
+  --color-warning-bg: #FEF3C7;
+  --color-danger: #DC2626;
+  --color-danger-bg: #FEE2E2;
+
+  /* === NEUTRALS (hierarquia) === */
+  --color-heading: #0F172A;
+  --color-body: #334155;
+  --color-muted: #64748B;
+  --color-border: #E2E8F0;
+  --color-surface: #F8FAFC;
+  --color-background: #F1F5F9;
+  --color-white: #FFFFFF;
+
+  /* === TIPOGRAFIA === */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+
+  /* === SIDEBAR ADMIN === */
+  --sidebar-admin-bg: var(--gradient-primary);
+  --sidebar-admin-text: #FFFFFF;
+  --sidebar-admin-text-muted: rgba(255, 255, 255, 0.6);
+  --sidebar-admin-active-bg: rgba(255, 255, 255, 0.15);
+  --sidebar-admin-hover-bg: rgba(255, 255, 255, 0.08);
+
+  /* === SIDEBAR CLIENTE === */
+  --sidebar-client-bg: #FFFFFF;
+  --sidebar-client-text: var(--color-body);
+  --sidebar-client-active-bg: var(--color-primary-bg);
+  --sidebar-client-active-text: var(--color-primary);
+  --sidebar-client-border: var(--color-border);
+}

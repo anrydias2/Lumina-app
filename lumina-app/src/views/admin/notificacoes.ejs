@@ -1,0 +1,111 @@
+<%- include('../partials/admin-layout', {
+  title: 'Notificações',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <h2>
+    Central de Notificações
+    <% if (pendentes > 0) { %><span class="badge badge-danger badge-sm"><%= pendentes %> pendente(s)</span><% } %>
+  </h2>
+  <% if (pendentes > 0) { %>
+    <form method="POST" action="/admin/notificacoes/enviar-pendentes" class="d-inline">
+      <button type="submit" class="btn btn-primary btn-sm">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        Enviar Pendentes
+      </button>
+    </form>
+  <% } %>
+</div>
+
+<div class="table-container">
+  <div class="filter-bar">
+    <span class="filter-label">Status:</span>
+    <select onchange="applyFilter('status',this.value)" class="filter-select">
+      <option value="">Todos</option>
+      <option value="pendente" <%= filtros.status === 'pendente' ? 'selected' : '' %>>Pendente</option>
+      <option value="enviado" <%= filtros.status === 'enviado' ? 'selected' : '' %>>Enviado</option>
+      <option value="lido" <%= filtros.status === 'lido' ? 'selected' : '' %>>Lido</option>
+      <option value="falhou" <%= filtros.status === 'falhou' ? 'selected' : '' %>>Falhou</option>
+    </select>
+    <span class="filter-label ml-2">Tipo:</span>
+    <select onchange="applyFilter('tipo',this.value)" class="filter-select">
+      <option value="">Todos</option>
+      <% ['pagamento_pendente','pagamento_atrasado','vencimento_cnh','vencimento_licenciamento','manutencao_proxima','chamado_novo','contrato_criado','bloqueio','desbloqueio'].forEach(t => { %>
+        <option value="<%= t %>" <%= filtros.tipo === t ? 'selected' : '' %>><%= t.replace(/_/g,' ') %></option>
+      <% }) %>
+    </select>
+    <span class="filter-label ml-2">Destinatário:</span>
+    <select onchange="applyFilter('destinatario_tipo',this.value)" class="filter-select">
+      <option value="">Todos</option>
+      <option value="cliente" <%= filtros.destinatario_tipo === 'cliente' ? 'selected' : '' %>>Cliente</option>
+      <option value="admin" <%= filtros.destinatario_tipo === 'admin' ? 'selected' : '' %>>Admin</option>
+      <option value="equipe" <%= filtros.destinatario_tipo === 'equipe' ? 'selected' : '' %>>Equipe</option>
+    </select>
+    <a href="/admin/notificacoes" class="btn btn-outline btn-sm ml-auto">Limpar</a>
+  </div>
+
+  <% if (notificacoes.length === 0) { %>
+    <div class="empty-state"><div class="empty-text">Nenhuma notificação encontrada</div></div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Status</th>
+            <th>Tipo</th>
+            <th>Título</th>
+            <th>Destinatário</th>
+            <th>Canal</th>
+            <th>Data</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% notificacoes.forEach(n => { %>
+          <tr>
+            <td>
+              <% const stMap = {pendente:{cls:'warning',label:'Pendente'},enviado:{cls:'success',label:'Enviado'},lido:{cls:'info',label:'Lido'},falhou:{cls:'danger',label:'Falhou'}} %>
+              <span class="badge badge-<%= stMap[n.status]?.cls || 'secondary' %>"><%= stMap[n.status]?.label || n.status %></span>
+            </td>
+            <td><%= (n.tipo || '').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()) %></td>
+            <td><strong><%= n.titulo %></strong></td>
+            <td><%= n.destinatario_nome || n.destinatario_tipo %></td>
+            <td>
+              <% const canalMap = {whatsapp:'WhatsApp',telegram:'Telegram',email:'Email',sistema:'Sistema'} %>
+              <span class="badge badge-secondary"><%= canalMap[n.canal] || n.canal %></span>
+            </td>
+            <td><%= new Date(n.created_at).toLocaleDateString('pt-BR') %> <%= new Date(n.created_at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) %></td>
+            <td class="text-right">
+              <div class="table-actions">
+                <% if (n.status === 'enviado') { %>
+                  <form method="POST" action="/admin/notificacoes/<%= n.id %>/marcar-lida" class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-outline" title="Marcar como lida">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </button>
+                  </form>
+                <% } %>
+                <form method="POST" action="/admin/notificacoes/<%= n.id %>/excluir" class="d-inline" onsubmit="return confirm('Excluir esta notificação?')">
+                  <button type="submit" class="btn btn-sm btn-danger" title="Excluir">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<script>
+function applyFilter(key, val) {
+  const p = new URLSearchParams(location.search);
+  if (val) p.set(key, val); else p.delete(key);
+  location.search = p.toString();
+}
+</script>
+
+<%- include('../partials/admin-layout-close') %>

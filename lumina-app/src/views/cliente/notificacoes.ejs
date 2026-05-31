@@ -1,0 +1,53 @@
+<%- include('../partials/head', { title: 'Notificações', extra_css: '/css/cliente-pages.css?v=1' }) %>
+<body>
+<%- include('../partials/cliente-sidebar') %>
+<div class="app-layout">
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburgerBtn">☰</button>
+        <h1>Notificações</h1>
+      </div>
+      <div class="topbar-actions">
+        <form method="POST" action="/cliente/notificacoes/marcar-todas-lidas" class="d-inline">
+          <button type="submit" class="btn btn-outline btn-sm">Marcar todas como lidas</button>
+        </form>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <% if (notificacoes.length === 0) { %>
+        <div class="card">
+          <div class="empty-state">
+            <div class="empty-icon">🔔</div>
+            <h3 class="empty-text">Nenhuma notificação</h3>
+            <p class="text-muted">Você está em dia! Nenhuma notificação pendente.</p>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="card">
+          <div class="card-body p-0">
+            <% notificacoes.forEach(n => { %>
+              <div class="notif-item <%= n.status !== 'lido' ? 'notif-item--unread' : '' %>">
+                <div class="notif-content">
+                  <h4><%= n.titulo %></h4>
+                  <p><%= n.mensagem %></p>
+                  <span class="notif-time"><%= new Date(n.created_at).toLocaleString('pt-BR') %></span>
+                </div>
+                <% if (n.status !== 'lido') { %>
+                  <form method="POST" action="/cliente/notificacoes/<%= n.id %>/lida">
+                    <button type="submit" class="btn btn-sm btn-outline">Lida</button>
+                  </form>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+      <% } %>
+
+    </div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+</body>
+</html>

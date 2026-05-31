@@ -1,0 +1,88 @@
+<%- include('../partials/admin-layout', {
+  title: 'Sinistro #' + sinistro.id,
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="sinistro-grid">
+  <div class="table-container mb-0">
+    <div class="table-header">
+      <h2>Sinistro #<%= sinistro.id %></h2>
+      <span class="badge badge-<%= sinistro.status === 'indenizado' ? 'success' : sinistro.status === 'negado' ? 'danger' : sinistro.status === 'em_analise' ? 'warning' : 'info' %>"><%= (sinistro.status||'').charAt(0).toUpperCase()+(sinistro.status||'').slice(1).replace(/_/g,' ') %></span>
+    </div>
+    <div class="card-body">
+      <h3 class="mb-2"><%= (sinistro.tipo||'').charAt(0).toUpperCase()+(sinistro.tipo||'').slice(1) %></h3>
+      <p class="text-muted mb-4"><%= sinistro.descricao %></p>
+      <div class="info-row"><span class="label">Veículo</span><span class="value"><%= sinistro.veiculo_modelo %> (<%= sinistro.veiculo_placa %>)</span></div>
+      <div class="info-row"><span class="label">Cliente</span><span class="value"><%= sinistro.cliente_nome || '—' %></span></div>
+      <div class="info-row"><span class="label">Data da Ocorrência</span><span class="value"><%= new Date(sinistro.data_ocorrencia).toLocaleDateString('pt-BR') %></span></div>
+      <div class="info-row"><span class="label">Local</span><span class="value"><%= sinistro.local_ocorrencia || '—' %></span></div>
+      <div class="info-row"><span class="label">BO</span><span class="value"><%= sinistro.boletim_ocorrencia || '—' %></span></div>
+      <div class="info-row"><span class="label">Seguro</span><span class="value"><%= sinistro.seguradora && sinistro.apolice ? sinistro.seguradora+' - '+sinistro.apolice : 'Sem seguro' %></span></div>
+      <div class="info-row"><span class="label">Terceiros</span><span class="value"><%= sinistro.terceiros_envolvidos ? 'Sim' : 'Não' %></span></div>
+      <% if (sinistro.descricao_terceiros) { %><div class="info-row"><span class="label">Dados Terceiros</span><span class="value"><%= sinistro.descricao_terceiros %></span></div><% } %>
+      <div class="sinistro-values-grid">
+        <div><small class="text-muted">Prejuízo</small><br><strong class="text-danger">R$ <%= parseFloat(sinistro.valor_prejuizo||0).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></strong></div>
+        <div><small class="text-muted">Franquia</small><br><strong>R$ <%= parseFloat(sinistro.franquia_utilizada||0).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></strong></div>
+        <div><small class="text-muted">Indenização</small><br><strong class="text-success">R$ <%= parseFloat(sinistro.valor_indenizacao||0).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></strong></div>
+      </div>
+      <% if (sinistro.observacoes) { %><div class="sinistro-obs"><small class="text-muted">Observações:</small><p class="mt-1"><%= sinistro.observacoes %></p></div><% } %>
+    </div>
+  </div>
+
+  <div class="sinistro-sidebar">
+    <div class="card mb-4">
+      <div class="card-header"><h3>Ações</h3></div>
+      <div class="card-body">
+        <form method="POST" action="/admin/sinistros/<%= sinistro.id %>/status">
+          <div class="form-group"><label>Status</label>
+            <select name="status" required>
+              <% ['registrado','em_analise','aprovado','indenizado','negado','finalizado'].forEach(s => { %>
+                <option value="<%= s %>" <%= sinistro.status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase()+s.slice(1).replace(/_/g,' ') %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="form-group"><label>Valor Indenização</label><input type="number" name="valor_indenizacao" step="0.01" value="<%= sinistro.valor_indenizacao || '' %>"></div>
+          <div class="form-group"><label>Franquia</label><input type="number" name="franquia_utilizada" step="0.01" value="<%= sinistro.franquia_utilizada || '' %>"></div>
+          <button type="submit" class="btn btn-primary btn-sm btn-block">Atualizar</button>
+        </form>
+      </div>
+    </div>
+    <div class="card mb-4">
+      <div class="card-header"><h3>Documentos</h3></div>
+      <div class="card-body">
+        <form method="POST" action="/admin/sinistros/<%= sinistro.id %>/upload" enctype="multipart/form-data">
+          <div class="form-group"><label>Tipo</label>
+            <select name="tipo" required>
+              <% ['boletim_ocorrencia','foto_veiculo','foto_danos','orcamento','laudo','outro'].forEach(t => { %>
+                <option value="<%= t %>"><%= t.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()) %></option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="form-group"><label>Arquivo</label><input type="file" name="documento" required accept=".pdf,.jpg,.jpeg,.png"></div>
+          <button type="submit" class="btn btn-primary btn-sm btn-block">Enviar</button>
+        </form>
+        <% if (documentos.length > 0) { %>
+          <div class="mt-4"><small class="text-muted">Documentos enviados:</small>
+            <% documentos.forEach(d => { %>
+              <div class="doc-item">
+                <div><strong><%= d.original_name %></strong><br><small class="text-muted"><%= d.tipo %> - <%= new Date(d.uploaded_at).toLocaleDateString('pt-BR') %></small></div>
+                <a href="<%= d.url %>" target="_blank" class="btn btn-sm btn-ghost">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                </a>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Informações</h3></div>
+      <div class="card-body">
+        <div class="info-row"><span class="label">Registrado em</span><span class="value"><%= new Date(sinistro.created_at).toLocaleDateString('pt-BR') %></span></div>
+        <% if (sinistro.data_indenizacao) { %><div class="info-row"><span class="label">Indenizado em</span><span class="value"><%= new Date(sinistro.data_indenizacao).toLocaleDateString('pt-BR') %></span></div><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/admin-layout-close')%>

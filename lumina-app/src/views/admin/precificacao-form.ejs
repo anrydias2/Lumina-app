@@ -1,0 +1,199 @@
+<%- include('../partials/admin-layout', {
+  title: 'Precificação — ' + veiculo.modelo,
+  extra_css: '/css/admin-pages.css?v=3'
+}) %>
+
+<div class="mb-5">
+  <a href="/admin/precificacao" class="btn btn-outline btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    Voltar para Matriz
+  </a>
+</div>
+
+<% if (typeof erro !== 'undefined' && erro) { %>
+  <div class="alert-danger mb-4"><%= erro %></div>
+<% } %>
+
+<!-- Info do veículo -->
+<div class="card mb-5">
+  <div class="card-body">
+    <div class="veiculo-info-header">
+      <div>
+        <h2 style="margin:0 0 4px 0; font-size:1.1rem; font-weight:700;"><%= veiculo.modelo %> <% if(veiculo.ano) { %>(<%= veiculo.ano %>)<% } %></h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <% if (veiculo.placa) { %><span class="badge badge-secondary"><%= veiculo.placa %></span><% } %>
+          <span class="badge badge-<%= veiculo.estado === 'disponivel' ? 'success' : veiculo.estado === 'locado' ? 'warning' : 'secondary' %>"><%= veiculo.estado %></span>
+        </div>
+      </div>
+      <% if (veiculo.foto) { %>
+        <img src="<%= veiculo.foto %>" alt="<%= veiculo.modelo %>" class="veiculo-thumb">
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<form method="POST" action="/admin/precificacao/<%= veiculo.id %>/editar" id="precificacaoForm">
+  <input type="hidden" name="veiculo_id" value="<%= veiculo.id %>">
+
+  <!-- Categorias de Contrato -->
+  <% ['locacao_padrao', 'locacao_compra'].forEach(cat => {
+    const catLabel = cat === 'locacao_padrao' ? '🏠 Locação Padrão' : '🔑 Locação + Compra';
+    const catKey = cat;
+  %>
+    <div class="card mb-4">
+      <div class="card-header">
+        <h3><%= catLabel %></h3>
+      </div>
+      <div class="card-body" style="padding:0;">
+        <% ['fiador', 'avalista', 'sem_garantia'].forEach((gar, garIdx) => {
+          const garLabel = gar === 'fiador' ? 'Fiador' : gar === 'avalista' ? 'Avalista' : 'Sem Garantia';
+          const garIcon = gar === 'fiador' ? '🤝' : gar === 'avalista' ? '📋' : '🔓';
+          const key = catKey + '_' + gar;
+          const data = (precos && precos[key]) ? precos[key] : {};
+        %>
+          <div class="garantia-section" style="<%= garIdx > 0 ? 'border-top:1px solid var(--border);' : '' %>">
+            <div class="garantia-header">
+              <h4><%= garIcon %> <%= garLabel %></h4>
+            </div>
+            <div class="garantia-body">
+              <!-- Template de Contrato -->
+              <div class="form-group mb-3">
+                <label>📄 Template de Contrato</label>
+                <select name="<%= key %>_modelo_contrato_id" id="<%= key %>_modelo_contrato_id" class="form-control">
+                  <option value="">— Selecionar template —</option>
+                  <% modelosContrato.forEach(m => { %>
+                    <option value="<%= m.id %>" <%= data.modelo_contrato_id == m.id ? 'selected' : '' %>><%= m.nome %><%= m.padrao ? ' (Padrão)' : '' %></option>
+                  <% }) %>
+                </select>
+                <small class="text-muted">Este template será usado para gerar o contrato automaticamente na aprovação do lead.</small>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Valor Semanal (R$) <span class="required">*</span></label>
+                  <input type="number" name="<%= key %>_valor_semanal" id="<%= key %>_valor_semanal"
+                    class="form-control" min="0" step="0.01" required
+                    value="<%= data.valor_semanal || '' %>" placeholder="0,00">
+                </div>
+                <div class="form-group">
+                  <label>Caução Inicial (R$) <span class="required">*</span></label>
+                  <input type="number" name="<%= key %>_caucao_inicial" id="<%= key %>_caucao_inicial"
+                    class="form-control" min="0" step="0.01" required
+                    value="<%= data.caucao_inicial || '' %>" placeholder="0,00">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Parcelas — Quantidade</label>
+                  <input type="number" name="<%= key %>_parcelas_quantidade" id="<%= key %>_parcelas_quantidade"
+                    class="form-control" min="0"
+                    value="<%= data.parcelas_quantidade || 0 %>" placeholder="0">
+                  <small class="text-muted">Qtd de parcelas extras (além da caução inicial)</small>
+                </div>
+                <div class="form-group">
+                  <label>Parcelas — Valor (R$)</label>
+                  <input type="number" name="<%= key %>_parcelas_valor" id="<%= key %>_parcelas_valor"
+                    class="form-control" min="0" step="0.01"
+                    value="<%= data.parcelas_valor || 0 %>" placeholder="0,00">
+                  <small class="text-muted">Valor de cada parcela</small>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Caução Total (R$) <span class="required">*</span></label>
+                  <input type="number" name="<%= key %>_caucao_total" id="<%= key %>_caucao_total"
+                    class="form-control caucao-total-input" min="0" step="0.01" required
+                    value="<%= data.caucao_total || '' %>" placeholder="0,00">
+                  <small class="text-muted">Caução Inicial + (Parcelas Qtd × Parcelas Valor)</small>
+                </div>
+                <div class="form-group">
+                  <label>Prazo Caução (semanas)</label>
+                  <input type="number" name="<%= key %>_prazo_caucao_semanas" id="<%= key %>_prazo_semanas"
+                    class="form-control" min="0"
+                    value="<%= data.prazo_caucao_semanas || 0 %>" placeholder="0">
+                </div>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  <% }) %>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">
+      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      Salvar Precificação
+    </button>
+    <a href="/admin/precificacao" class="btn btn-outline">Cancelar</a>
+  </div>
+</form>
+
+<style>
+.veiculo-info-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.veiculo-thumb {
+  width: 80px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.garantia-section {
+  padding: 1.25rem;
+}
+.garantia-header h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 12px 0;
+  color: var(--text-muted);
+}
+</style>
+
+<script>
+// Auto-calcular caução total ao alterar campos
+<% ['locacao_padrao_fiador','locacao_padrao_avalista','locacao_padrao_sem_garantia','locacao_compra_fiador','locacao_compra_avalista','locacao_compra_sem_garantia'].forEach(key => {
+%>
+  ['<%= key %>_caucao_inicial','<%= key %>_parcelas_quantidade','<%= key %>_parcelas_valor'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', function() {
+      calcTotal('<%= key %>');
+    });
+  });
+<% }) %>
+
+function calcTotal(key) {
+  const ci = parseFloat(document.getElementById(key + '_caucao_inicial')?.value) || 0;
+  const pq = parseInt(document.getElementById(key + '_parcelas_quantidade')?.value) || 0;
+  const pv = parseFloat(document.getElementById(key + '_parcelas_valor')?.value) || 0;
+  document.getElementById(key + '_caucao_total').value = (ci + (pq * pv)).toFixed(2);
+}
+
+// Validação antes de enviar
+document.getElementById('precificacaoForm')?.addEventListener('submit', function(e) {
+  let valid = true;
+  <% ['locacao_padrao_fiador','locacao_padrao_avalista','locacao_padrao_sem_garantia','locacao_compra_fiador','locacao_compra_avalista','locacao_compra_sem_garantia'].forEach(key => { %>
+    const vs = parseFloat(document.getElementById('<%= key %>_valor_semanal')?.value) || 0;
+    const ct = parseFloat(document.getElementById('<%= key %>_caucao_total')?.value) || 0;
+    if (vs > 0 && ct > 0) {
+      // OK — tem valor semanal E caução total
+    } else if (vs > 0 || ct > 0) {
+      // Um está preenchido mas o outro não
+    }
+    // Se ambos 0, é considerado "não cadastrado" (permite)
+  <% });
+  %>// Se ao menos 1 combinacao está 100% preenchida, permite
+  let filled = 0;
+  <% ['locacao_padrao_fiador','locacao_padrao_avalista','locacao_padrao_sem_garantia','locacao_compra_fiador','locacao_compra_avalista','locacao_compra_sem_garantia'].forEach(key => { %>
+    const _vs = parseFloat(document.getElementById('<%= key %>_valor_semanal')?.value) || 0;
+    const _ct = parseFloat(document.getElementById('<%= key %>_caucao_total')?.value) || 0;
+    if (_vs > 0 && _ct > 0) filled++;
+  <% }); %>
+  if (filled === 0) {
+    e.preventDefault();
+    alert('Preencha ao menos 1 combinação completa (Valor Semanal + Caução Total) para salvar.');
+  }
+});
+</script>
+
+<%- include('../partials/admin-layout-close') %>

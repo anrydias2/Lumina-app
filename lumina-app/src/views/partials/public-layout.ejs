@@ -1,0 +1,35 @@
+<%- include('head') %>
+<body>
+  <div class="public-layout">
+    <!-- Header Público -->
+    <header class="public-header">
+      <div class="nav-container">
+        <a href="/" class="logo">⚡ LUMINA</a>
+
+        <!-- Navegação Desktop -->
+        <ul class="nav-links">
+          <li><a href="/">Início</a></li>
+          <li><a href="/catalogo">Veículos</a></li>
+          <li><a href="/sobre">Sobre</a></li>
+          <li><a href="/contato">Contato</a></li>
+          <li><a href="/acompanhar">Acompanhar</a></li>
+          <li><a href="/login" class="nav-cta">Entrar</a></li>
+        </ul>
+
+        <!-- Hamburger Mobile -->
+        <button class="nav-hamburger" id="hamburgerBtn" aria-label="Abrir menu" aria-expanded="false">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Menu Mobile -->
+      <nav class="nav-mobile" id="mobileMenu" aria-label="Menu de navegação">
+        <a href="/">Início</a>
+        <a href="/catalogo">Veículos</a>
+        <a href="/sobre">Sobre</a>
+        <a href="/contato">Contato</a>
+        <a href="/login" class="nav-cta">Entrar</a>
+      </nav>
+    </header>

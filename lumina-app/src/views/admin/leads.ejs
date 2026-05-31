@@ -1,0 +1,188 @@
+<%- include('../partials/admin-layout', { title: 'Leads — Painel Admin', extra_css: '/css/admin-leads.css?v=1' }) %>
+
+<div class="ld">
+
+  <!-- Busca e Filtros -->
+  <div class="ld-search-box">
+    <div class="ld-search-header">
+      <h3>Leads de Interesse</h3>
+      <a href="/admin/leads/novo" class="btn btn-primary btn-sm">+ Novo Lead</a>
+      <small>(<%= totalLeads %> total)</small>
+    </div>
+    <form method="GET" action="/admin/leads" class="ld-search-form">
+      <input type="text" name="busca" value="<%= busca %>" placeholder="Buscar por nome, email, CPF, placa ou whatsapp..." class="ld-search-input">
+      <input type="hidden" name="status" value="<%= filtro %>">
+      <button type="submit" class="btn btn-primary">Buscar</button>
+      <% if (busca) { %>
+        <a href="/admin/leads?status=<%= filtro %>" class="btn btn-outline">Limpar</a>
+      <% } %>
+    </form>
+    <div class="ld-status-filters">
+      <span class="ld-status-label">Filtrar:</span>
+      <a href="/admin/leads?status=todos<%= busca ? '&busca=' + encodeURIComponent(busa) : '' %>" class="btn btn-sm <%= filtro === 'todos' ? 'btn-primary' : 'btn-outline' %>">Todos</a>
+      <a href="/admin/leads?status=novo<%= busca ? '&busca=' + encodeURIComponent(busa) : '' %>" class="btn btn-sm <%= filtro === 'novo' ? 'btn-primary' : 'btn-outline' %>">Novos <% if (statusCounts.novo) { %><span class="ld-badge-count"><%= statusCounts.novo %></span><% } %></a>
+      <a href="/admin/leads?status=aprovado<%= busca ? '&busca=' + encodeURIComponent(busa) : '' %>" class="btn btn-sm <%= filtro === 'aprovado' ? 'btn-primary' : 'btn-outline' %>">Aprovados <% if (statusCounts.aprovado) { %><span class="ld-badge-count"><%= statusCounts.aprovado %></span><% } %></a>
+      <a href="/admin/leads?status=reprovado<%= busca ? '&busca=' + encodeURIComponent(busa) : '' %>" class="btn btn-sm <%= filtro === 'reprovado' ? 'btn-primary' : 'btn-outline' %>">Reprovados <% if (statusCounts.reprovado) { %><span class="ld-badge-count"><%= statusCounts.reprovado %></span><% } %></a>
+      <a href="/admin/leads?status=expirado<%= busca ? '&busca=' + encodeURIComponent(busa) : '' %>" class="btn btn-sm <%= filtro === 'expirado' ? 'btn-primary' : 'btn-outline' %>">Expirados <% if (statusCounts.expirado) { %><span class="ld-badge-count"><%= statusCounts.expirado %></span><% } %></a>
+    </div>
+  </div>
+
+  <% if (leads.length > 0) { %>
+  <form id="form-lote" method="POST">
+    <input type="hidden" name="_method" value="POST">
+
+    <!-- Ações em Lote -->
+    <div class="ld-batch">
+      <div class="ld-batch-bar">
+        <label class="ld-batch-label">
+          <input type="checkbox" id="selecionar-todos" onchange="toggleTodos(this)">
+          <span>Selecionar todos da página</span>
+        </label>
+        <span class="ld-batch-count" id="contador-selecionados" style="display:none;">
+          <strong>0</strong> selecionado(s)
+        </span>
+        <div class="ld-batch-spacer"></div>
+        <button type="submit" formaction="/admin/leads/aprovar-lote" class="btn btn-sm btn-success" disabled id="btn-aprovar-lote" onclick="return confirm('Deseja realmente APROVAR os leads selecionados? Esta ação gera contrato e reserva o veículo.')">
+          Aprovar em lote
+        </button>
+        <button type="submit" formaction="/admin/leads/reprovar-lote" class="btn btn-sm btn-danger" disabled id="btn-reprovar-lote" onclick="return confirm('Deseja realmente REPROVAR os leads selecionados? Os veículos reservados serão liberados.')">
+          Reprovar em lote
+        </button>
+      </div>
+    </div>
+
+    <!-- Lista de Leads -->
+    <% leads.forEach(lead => { %>
+    <div class="ld-card">
+      <div class="ld-card-inner">
+        <div class="ld-card-header">
+          <div class="ld-card-top-row">
+            <label class="ld-checkbox-label" onclick="event.stopPropagation()">
+              <input type="checkbox" name="lead_ids" value="<%= lead.id %>" class="ld-checkbox-lead" data-status="<%= lead.status %>" onchange="atualizarContador()">
+            </label>
+            <div>
+              <h3 class="ld-card-name"><a href="/admin/leads/<%= lead.id %>"><%= lead.nome %></a></h3>
+              <span class="ld-card-contact"><%= lead.email %> • <%= lead.whatsapp %></span>
+            </div>
+          </div>
+          <div class="ld-card-meta">
+            <% if (lead.status === 'novo') { %>
+              <span class="badge badge-warning">Novo</span>
+            <% } else if (lead.status === 'aprovado') { %>
+              <span class="badge badge-success">Aprovado</span>
+            <% } else if (lead.status === 'reprovado') { %>
+              <span class="badge badge-danger">Reprovado</span>
+            <% } else if (lead.status === 'expirado') { %>
+              <span class="badge badge-secondary">Expirado</span>
+            <% } %>
+            <span class="ld-card-date"><%= new Date(lead.created_at).toLocaleDateString('pt-BR') %></span>
+          </div>
+        </div>
+
+        <% if (lead.veiculo_modelo) { %>
+          <div class="ld-vehicle-tag"><%= lead.veiculo_modelo %> <% if (lead.veiculo_placa) { %>(<%= lead.veiculo_placa %>)<% } %></div>
+        <% } %>
+
+        <% if (lead.cnh_extraida_nome || lead.cnh_extraida_cpf) { %>
+          <div class="ld-cnh-preview">
+            <% if (lead.cnh_extraida_nome) { %><span><%= lead.cnh_extraida_nome %></span><% } %>
+            <% if (lead.cnh_extraida_cpf) { %><span><%= lead.cnh_extraida_cpf %></span><% } %>
+          </div>
+        <% } %>
+
+        <div class="ld-card-link">
+          <a href="/admin/leads/<%= lead.id %>">Ver detalhes completos →</a>
+        </div>
+      </div>
+    </div>
+    <% }) %>
+  </form>
+
+  <% } else { %>
+  <div class="ld-empty">
+    <div class="ld-empty-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+    </div>
+    <h3>Nenhum lead encontrado</h3>
+    <% if (busca) { %>
+      <p>Nenhum resultado para "<strong><%= busca %></strong>". <a href="/admin/leads?status=<%= filtro %>">Limpar busca</a></p>
+    <% } else { %>
+      <p>Os leads aparecerão aqui quando usuários manifestarem interesse nos veículos.</p>
+    <% } %>
+  </div>
+  <% } %>
+
+  <!-- Paginação -->
+  <% if (totalPaginas > 1) { %>
+  <div class="ld-pagination">
+    <div class="ld-pag-links">
+      <% if (paginaAtual > 1) { %>
+        <a href="/admin/leads?pagina=<%= paginaAtual - 1 %>&status=<%= filtro %><%= busca ? '&busca=' + encodeURIComponent(busa) : '' %>" class="btn btn-sm btn-outline">← Anterior</a>
+      <% } else { %>
+        <span class="btn btn-sm btn-outline btn-disabled">← Anterior</span>
+      <% } %>
+
+      <% const maxBotoes = 5; const inicio = Math.max(1, paginaAtual - Math.floor(maxBotoes / 2)); const fim = Math.min(totalPaginas, inicio + maxBotoes - 1); const inicioAjustado = Math.max(1, fim - maxBotoes + 1); %>
+
+      <% if (inicioAjustado > 1) { %>
+        <a href="/admin/leads?pagina=1&status=<%= filtro %><%= busca ? '&busca=' + encodeURIComponent(busa) : '' %>" class="btn btn-sm btn-outline">1</a>
+        <% if (inicioAjustado > 2) { %><span class="ld-pag-ellipsis">…</span><% } %>
+      <% } %>
+
+      <% for (let p = inicioAjustado; p <= fim; p++) { %>
+        <% if (p === paginaAtual) { %>
+          <span class="btn btn-sm btn-primary"><%= p %></span>
+        <% } else { %>
+          <a href="/admin/leads?pagina=<%= p %>&status=<%= filtro %><%= busca ? '&busca=' + encodeURIComponent(busa) : '' %>" class="btn btn-sm btn-outline"><%= p %></a>
+        <% } %>
+      <% } %>
+
+      <% if (fim < totalPaginas) { %>
+        <% if (fim < totalPaginas - 1) { %><span class="ld-pag-ellipsis">…</span><% } %>
+        <a href="/admin/leads?pagina=<%= totalPaginas %>&status=<%= filtro %><%= busca ? '&busca=' + encodeURIComponent(busa) : '' %>" class="btn btn-sm btn-outline"><%= totalPaginas %></a>
+      <% } %>
+
+      <% if (paginaAtual < totalPaginas) { %>
+        <a href="/admin/leads?pagina=<%= paginaAtual + 1 %>&status=<%= filtro %><%= busca ? '&busca=' + encodeURIComponent(busa) : '' %>" class="btn btn-sm btn-outline">Próxima →</a>
+      <% } else { %>
+        <span class="btn btn-sm btn-outline btn-disabled">Próxima →</span>
+      <% } %>
+    </div>
+    <div class="ld-pag-info">
+      Página <%= paginaAtual %> de <%= totalPaginas %> • <%= totalLeads %> leads no total
+    </div>
+  </div>
+  <% } %>
+
+</div>
+
+<script>
+function toggleTodos(source) {
+  var checkboxes = document.querySelectorAll('.ld-checkbox-lead');
+  checkboxes.forEach(function(cb) { cb.checked = source.checked; });
+  atualizarContador();
+}
+function atualizarContador() {
+  var checkboxes = document.querySelectorAll('.ld-checkbox-lead:checked');
+  var contador = document.getElementById('contador-selecionados');
+  var btnAprovar = document.getElementById('btn-aprovar-lote');
+  var btnReprovar = document.getElementById('btn-reprovar-lote');
+  var count = checkboxes.length;
+  if (count > 0) {
+    contador.style.display = 'inline';
+    contador.querySelector('strong').textContent = count;
+    btnAprovar.disabled = false;
+    btnReprovar.disabled = false;
+  } else {
+    contador.style.display = 'none';
+    btnAprovar.disabled = true;
+    btnReprovar.disabled = true;
+  }
+  var todos = document.querySelectorAll('.ld-checkbox-lead');
+  var selecionarTodos = document.getElementById('selecionar-todos');
+  selecionarTodos.checked = (todos.length > 0 && checkboxes.length === todos.length);
+  selecionarTodos.indeterminate = (checkboxes.length > 0 && checkboxes.length < todos.length);
+}
+</script>
+
+<%- include('../partials/admin-layout-close') %>

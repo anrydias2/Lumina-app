@@ -1,0 +1,92 @@
+<%- include('../partials/admin-layout', {
+  title: 'Clientes',
+  extra_css: '/css/admin-clientes.css?v=2'
+}) %>
+
+<div class="client-header">
+  <h2>Clientes Cadastrados <small>(<%= clientes.length %> clientes)</small></h2>
+  <a href="/admin/clientes/novo" class="btn btn-primary btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Novo Cliente
+  </a>
+</div>
+
+<!-- Stats Cards -->
+<div class="client-stats">
+  <div class="client-stat-card">
+    <div class="client-stat-icon client-stat-icon--gray"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg></div>
+    <div class="client-stat-info"><div class="client-stat-value"><%= typeof stats !== 'undefined' ? stats.total : clientes.length %></div><div class="client-stat-label">Total</div></div>
+  </div>
+  <div class="client-stat-card">
+    <div class="client-stat-icon client-stat-icon--green"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+    <div class="client-stat-info"><div class="client-stat-value client-stat-value--green"><%= typeof stats !== 'undefined' ? stats.ativos : 0 %></div><div class="client-stat-label">Ativos</div></div>
+  </div>
+  <div class="client-stat-card">
+    <div class="client-stat-icon client-stat-icon--blue"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div>
+    <div class="client-stat-info"><div class="client-stat-value client-stat-value--blue"><%= typeof stats !== 'undefined' ? stats.comVeiculo : 0 %></div><div class="client-stat-label">Com Veículo</div></div>
+  </div>
+  <div class="client-stat-card">
+    <div class="client-stat-icon client-stat-icon--yellow"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+    <div class="client-stat-info"><div class="client-stat-value client-stat-value--yellow"><%= typeof stats !== 'undefined' ? stats.inadimplentes : 0 %></div><div class="client-stat-label">Inadimplentes</div></div>
+  </div>
+</div>
+
+<!-- Tabela -->
+<div class="table-container">
+  <% if (clientes.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-text">Nenhum cliente cadastrado</div>
+      <p class="empty-sub"><a href="/admin/clientes/novo">Cadastrar o primeiro cliente</a></p>
+    </div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="client-table">
+        <thead>
+          <tr><th>Cliente</th><th>CPF</th><th>CNH</th><th>Contato</th><th>Cidade/UF</th><th>Veículo</th><th class="text-right">Ações</th></tr>
+        </thead>
+        <tbody>
+          <% clientes.forEach(c => { %>
+          <tr>
+            <td>
+              <div class="client-cell">
+                <div class="client-avatar"><%= c.nome ? c.nome.charAt(0) : '?' %></div>
+                <div class="client-info"><div class="client-name"><%= c.nome %></div><div class="client-email"><%= c.email || '—' %></div></div>
+              </div>
+            </td>
+            <td><%= c.cpf || '—' %></td>
+            <td>
+              <% if (c.cnh) { %><%= c.cnh %><% if (c.cnh_categoria) { %> <span class="badge badge-info badge-sm"><%= c.cnh_categoria %></span><% } %>
+              <% } else { %><span class="text-muted">—</span><% } %>
+            </td>
+            <td>
+              <div class="contact-badge">
+                <% if (c.whatsapp) { %><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-success"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg> <%= c.whatsapp %>
+                <% } else if (c.telefone) { %><%= c.telefone %>
+                <% } else { %><span class="text-muted">—</span><% } %>
+              </div>
+            </td>
+            <td>
+              <% if (c.cidade || c.estado) { %><%= c.cidade || '' %><%= c.cidade && c.estado ? '/' : '' %><%= c.estado || '' %>
+              <% } else { %><span class="text-muted">—</span><% } %>
+            </td>
+            <td>
+              <% if (c.veiculo_modelo) { %>
+                <span class="vehicle-badge vehicle-active"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg> <%= c.veiculo_modelo %> — <%= c.veiculo_placa %></span>
+              <% } else { %><span class="vehicle-badge vehicle-none">Sem veículo</span><% } %>
+            </td>
+            <td class="text-right">
+              <div class="client-actions">
+                <a href="/admin/clientes/<%= c.id %>/historico" class="btn btn-sm btn-primary" title="Ver histórico e score"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg></a>
+                <a href="/admin/clientes/<%= c.id %>/editar" class="btn btn-outline btn-sm" title="Editar"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></a>
+                <form method="POST" action="/admin/clientes/<%= c.id %>/excluir" class="d-inline" onsubmit="return confirm('Tem certeza que deseja remover este cliente?')"><button type="submit" class="btn btn-danger btn-sm" title="Remover"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></form>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/admin-layout-close')%>

@@ -1,0 +1,12 @@
+
+/* Upload sequential lock/unlock */
+.upload-box.upload-locked { opacity: 0.5; pointer-events: none; background: var(--gray-100); border-color: var(--gray-200); }
+.upload-box.upload-locked .upload-box-header { color: var(--color-muted); }
+.upload-box.upload-locked .upload-icon { filter: grayscale(1); }
+.upload-unlock-msg { display: none; align-items: center; gap: 6px; padding: 8px 12px; background: #fefce8; border: 1px solid #fde68a; border-radius: var(--radius-sm); margin-bottom: 12px; font-size: 0.8rem; color: #92400e; }
+.upload-box.upload-locked .upload-unlock-msg { display: flex; }
+.upload-box.upload-unlocked { opacity: 1; pointer-events: auto; }
+.upload-box.upload-success { border-color: var(--color-success); background: #f0fdf4; }
+.upload-box.upload-success .upload-box-header { color: #166534; }
+.upload-success-badge { display: none; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--color-success); font-weight: 600; margin-left: auto; }
+.upload-box.upload-success .upload-success-badge { display: flex; }

@@ -1,0 +1,41 @@
+<%- include('../partials/admin-layout', {
+  title: sinistro ? 'Editar Sinistro' : 'Novo Sinistro',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="table-container sinistro-form-container">
+  <div class="table-header sinistro-form-header">
+    <h2 class="sinistro-form-title"><%= sinistro ? 'Editar Sinistro #'+sinistro.id : 'Registrar Sinistro' %></h2>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert-error sinistro-form-error"><%= error %></div>
+  <% } %>
+
+  <form method="POST" action="<%= sinistro ? '/admin/sinistros/'+sinistro.id+'/status' : '/admin/sinistros/novo' %>" class="sinistro-form-body">
+    <div class="form-grid">
+      <div class="form-group"><label>Veículo <span class="required">*</span></label><select name="veiculo_id" required><option value="">Selecione...</option><% veiculos.forEach(v => { %><option value="<%= v.id %>" <%= sinistro && sinistro.veiculo_id == v.id ? 'selected' : '' %>><%= v.modelo %> (<%= v.placa %>)</option><% }) %></select></div>
+      <div class="form-group"><label>Seguro</label><select name="seguro_id"><option value="">Sem seguro</option><% seguros.forEach(s => { %><option value="<%= s.id %>" <%= sinistro && sinistro.seguro_id == s.id ? 'selected' : '' %>><%= s.seguradora %> - <%= s.apolice %> (<%= s.veiculo_modelo %>)</option><% }) %></select></div>
+      <div class="form-group"><label>Tipo de Sinistro <span class="required">*</span></label><select name="tipo" required><option value="">Selecione...</option><% ['colisao','roubo','furto','incendio','enchente','vandalismo','terceiros','danos_materiais','danos_pessoais','outro'].forEach(t => { %><option value="<%= t %>" <%= sinistro && sinistro.tipo === t ? 'selected' : '' %>><%= t.charAt(0).toUpperCase()+t.slice(1).replace(/_/g,' ') %></option><% }) %></select></div>
+      <div class="form-group"><label>Data da Ocorrência <span class="required">*</span></label><input type="date" name="data_ocorrencia" required value="<%= sinistro ? sinistro.data_ocorrencia : '' %>"></div>
+      <div class="form-group"><label>Local da Ocorrência</label><input type="text" name="local_ocorrencia" value="<%= sinistro ? sinistro.local_ocorrencia || '' : '' %>" placeholder="Ex: Av. Brasil, 1000"></div>
+      <div class="form-group"><label>Boletim de Ocorrência</label><input type="text" name="boletim_ocorrencia" value="<%= sinistro ? sinistro.boletim_ocorrencia || '' : '' %>" placeholder="Número do BO"></div>
+      <div class="form-group"><label>Valor do Prejuízo (R$)</label><input type="number" name="valor_prejuizo" step="0.01" min="0" value="<%= sinistro ? sinistro.valor_prejuizo || '' : '' %>" placeholder="Ex: 5000.00"></div>
+      <% if (sinistro) { %>
+        <div class="form-group"><label>Valor da Indenização (R$)</label><input type="number" name="valor_indenizacao" step="0.01" min="0" value="<%= sinistro.valor_indenizacao || '' %>" placeholder="Ex: 4500.00"></div>
+        <div class="form-group"><label>Franquia Utilizada (R$)</label><input type="number" name="franquia_utilizada" step="0.01" min="0" value="<%= sinistro.franquia_utilizada || '' %>" placeholder="Ex: 500.00"></div>
+        <div class="form-group"><label>Status</label><select name="status" required><% ['registrado','em_analise','aprovado','indenizado','negado','cancelado','finalizado'].forEach(s => { %><option value="<%= s %>" <%= sinistro.status === s ? 'selected' : '' %>><%= s.charAt(0).toUpperCase()+s.slice(1).replace(/_/g,' ') %></option><% }) %></select></div>
+      <% } %>
+      <div class="form-group full-width"><label>Descrição <span class="required">*</span></label><textarea name="descricao" rows="4" required placeholder="Descreva o sinistro em detalhes..."><%= sinistro ? sinistro.descricao || '' : '' %></textarea></div>
+      <div class="form-group"><label class="checkbox-label"><input type="checkbox" name="terceiros_envolvidos" <%= sinistro && sinistro.terceiros_envolvidos ? 'checked' : '' %>> Terceiros envolvidos</label></div>
+      <div class="form-group full-width"><label>Descrição dos Terceiros</label><textarea name="descricao_terceiros" rows="2" placeholder="Dados dos terceiros envolvidos..."><%= sinistro ? sinistro.descricao_terceiros || '' : '' %></textarea></div>
+      <div class="form-group full-width"><label>Observações</label><textarea name="observacoes" rows="2" placeholder="Informações adicionais..."><%= sinistro ? sinistro.observacoes || '' : '' %></textarea></div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary"><%= sinistro ? 'Salvar Alterações' : 'Registrar Sinistro' %></button>
+      <a href="/admin/sinistros" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<%- include('../partials/admin-layout-close')%>

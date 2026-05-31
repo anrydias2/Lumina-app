@@ -1,0 +1,984 @@
+<% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
+<%- include('../partials/admin-layout', { title: 'Cadastrar Lead — Lumina Mobilidade', extra_css: '/css/public-pages.css?v=2' }) %>
+<% } else { %>
+<%- include('../partials/public-layout', { title: 'Tenho Interesse — Lumina Mobilidade', extra_css: '/css/public-pages.css?v=2' }) %>
+<% } %>
+
+<div class="wizard-container">
+  <div class="wizard-header">
+    <h1>Manifestar Interesse</h1>
+    <p>Preencha seus dados e envie os documentos para análise.</p>
+    <% if (veiculo) { %>
+      <div class="veiculo-badge"><%= veiculo.marca ? veiculo.marca + ' ' : '' %><%= veiculo.modelo %></div>
+    <% } %>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert-error"><%= error %></div>
+  <% } %>
+
+  <% if (typeof success !== 'undefined' && success) { %>
+    <div class="alert-success wizard-success">
+      <div class="success-icon">✅</div>
+      <h3>Cadastro enviado com sucesso!</h3>
+      <p>Recebemos seus dados e documentos. Nossa equipe irá analisar e entrar em contato em breve.</p>
+      <a href="/" class="btn btn-primary">Voltar para o início</a>
+    </div>
+  <% } else { %>
+
+  <!-- Progress Bar -->
+  <div class="wizard-progress"><div class="wizard-progress-bar" id="progressBar"></div></div>
+
+  <!-- Step Dots -->
+  <div class="wizard-steps">
+    <div class="wizard-step-dot active" id="stepDot1">1<span class="step-label">Veículo</span></div>
+    <div class="wizard-step-line" id="stepLine1"></div>
+    <div class="wizard-step-dot" id="stepDot2">2<span class="step-label">Dados</span></div>
+    <div class="wizard-step-line" id="stepLine2"></div>
+    <div class="wizard-step-dot" id="stepDot3">3<span class="step-label">Documentos</span></div>
+    <div class="wizard-step-line" id="stepLine3"></div>
+    <div class="wizard-step-dot" id="stepDot4">4<span class="step-label">Garantia</span></div>
+    <div class="wizard-step-line" id="stepLine4"></div>
+    <div class="wizard-step-dot" id="stepDot5">5<span class="step-label">Revisão</span></div>
+  </div>
+
+  <form method="POST" action="/leads/criar" enctype="multipart/form-data" id="wizardForm">
+    <input type="hidden" name="veiculo_id" id="formVeiculoId" value="<%= veiculo ? veiculo.id : '' %>">
+    <input type="hidden" name="contrato_modelo" id="contratoModeloFinal" value="">
+    <input type="hidden" name="garantia_tipo" id="garantiaTipoFinal" value="">
+    <input type="hidden" name="garantia_nome" id="garantiaNomeFinal" value="">
+    <!-- Campos dinâmicos da garantia (preenchidos pelo JS antes do submit) -->
+    <input type="hidden" name="fiador_nome" id="hiddenFiadorNome" value="">
+    <input type="hidden" name="fiador_cpf" id="hiddenFiadorCpf" value="">
+    <input type="hidden" name="fiador_rg" id="hiddenFiadorRg" value="">
+    <input type="hidden" name="avalista_nome" id="hiddenAvalistaNome" value="">
+    <input type="hidden" name="avalista_cpf" id="hiddenAvalistaCpf" value="">
+    <input type="hidden" name="avalista_rg" id="hiddenAvalistaRg" value="">
+
+    <!-- ============================================ -->
+    <!-- ETAPA 1: Veículo + Modalidade + Garantia     -->
+    <!-- ============================================ -->
+    <div class="wizard-step-content active" id="stepContent1">
+      <div class="step-title">Escolha o Veículo e Tipo de Contrato</div>
+      <div class="step-desc">Selecione o veículo, a modalidade de contrato e a garantia.</div>
+
+      <!-- 1.1 — Grid de Veículos -->
+      <div class="wizard-section">
+        <div class="wizard-section-title">1. Selecione o Veículo</div>
+        <div id="veiculo-grid-container" class="veiculo-grid-unified"><p style="color:var(--text-muted);text-align:center;padding:20px;">Carregando veículos disponíveis...</p></div>
+      </div>
+
+      <!-- 1.2 — Modalidade de Contrato -->
+      <div class="wizard-section" id="modalidade-section" style="display:none;">
+        <div class="wizard-section-title">2. Escolha a Modalidade</div>
+        <div class="contract-models">
+          <label class="contract-card contract-modalidade" onclick="selectModalidade('locacao_padrao', this)">
+            <input type="radio" name="contrato_modalidade" value="locacao_padrao" hidden>
+            <div class="contract-card-header">
+              <div class="contract-card-icon">🚗</div>
+              <div><strong>Locação Padrão</strong><br><small>Uso do veículo por período determinado — sem opção de compra</small></div>
+              <div class="contract-card-check">✓</div>
+            </div>
+            <div class="contract-card-body">
+              <div class="contract-feature">✅ Diária ou semanal</div>
+              <div class="contract-feature">🔄 Renovação flexível</div>
+              <div class="contract-feature">✅ Escolha entre 3 tipos de garantia</div>
+            </div>
+          </label>
+          <label class="contract-card contract-modalidade" onclick="selectModalidade('locacao_compra', this)">
+            <input type="radio" name="contrato_modalidade" value="locacao_compra" hidden>
+            <div class="contract-card-header">
+              <div class="contract-card-icon">🏷️</div>
+              <div><strong>Locação + Compra</strong><br><small>Locação com opção de compra ao final do contrato</small></div>
+              <div class="contract-card-check">✓</div>
+            </div>
+            <div class="contract-card-body">
+              <div class="contract-feature">✅ Valores aplicados na compra</div>
+              <div class="contract-feature">✅ Opção de compra ao final</div>
+              <div class="contract-feature">✅ Escolha entre 3 tipos de garantia</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 1.3 — Tipo de Garantia (SEMPRE obrigatório) -->
+      <div class="wizard-section" id="garantia-section" style="display:none;">
+        <div class="wizard-section-title">3. Tipo de Garantia <span class="required">*</span></div>
+        <p style="font-size:0.85rem;color:var(--gray-600);margin-bottom:16px;">Ambas as modalidades exigem uma garantia. Escolha a opção que melhor se adequa ao seu perfil.</p>
+        <div class="contract-models">
+          <label class="contract-card contract-garantia" onclick="selectGarantia('fiador', this)">
+            <input type="radio" name="contrato_garantia" value="fiador" hidden>
+            <div class="contract-card-header">
+              <div class="contract-card-icon">🤝</div>
+              <div><strong>Com Fiador</strong><br><small>Fiador com imóvel próprio garante a operação</small></div>
+              <div class="contract-card-check">✓</div>
+            </div>
+            <div class="contract-card-body">
+              <div class="contract-feature">✅ Caução menor (2 semanas)</div>
+              <div class="contract-feature">✅ Sem parcelas adicionais</div>
+              <div class="contract-feature">✅ Processo mais rápido</div>
+            </div>
+            <div class="contract-card-footer"><span class="badge badge-success">Recomendado</span></div>
+          </label>
+          <label class="contract-card contract-garantia" onclick="selectGarantia('avalista', this)">
+            <input type="radio" name="contrato_garantia" value="avalista" hidden>
+            <div class="contract-card-header">
+              <div class="contract-card-icon">📋</div>
+              <div><strong>Com Avalista</strong><br><small>Avalista + parcelas extras de garantia</small></div>
+              <div class="contract-card-check">✓</div>
+            </div>
+            <div class="contract-card-body">
+              <div class="contract-feature">✅ Não precisa fiador com imóvel</div>
+              <div class="contract-feature">✅ Parcelas semanais de R$ 200</div>
+              <div class="contract-feature">✅ Caução total em até 4 semanas</div>
+            </div>
+            <div class="contract-card-footer"><span class="badge badge-info">Intermediário</span></div>
+          </label>
+          <label class="contract-card contract-garantia" onclick="selectGarantia('sem_garantia', this)">
+            <input type="radio" name="contrato_garantia" value="sem_garantia" hidden>
+            <div class="contract-card-header">
+              <div class="contract-card-icon">🔓</div>
+              <div><strong>Sem Garantia</strong><br><small>Sem fiador nem avalista — caução em 6 semanas</small></div>
+              <div class="contract-card-check">✓</div>
+            </div>
+            <div class="contract-card-body">
+              <div class="contract-feature">✅ Sem fiador ou avalista</div>
+              <div class="contract-feature">✅ Parcelas semanais de R$ 200</div>
+              <div class="contract-feature">⚠️ Caução inicial mais alta (6 semanas)</div>
+            </div>
+            <div class="contract-card-footer"><span class="badge badge-warning">Sem Garantia</span></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 1.4 — Resumo da Seleção -->
+      <div class="wizard-section" id="selection-summary" style="display:none;">
+        <div class="selection-summary-box">
+          <div class="selection-summary-title">📋 Sua seleção:</div>
+          <div class="selection-summary-grid">
+            <div class="selection-summary-item"><span class="ssl">Veículo</span><span class="ssv" id="ss-veiculo">—</span></div>
+            <div class="selection-summary-item"><span class="ssl">Modalidade</span><span class="ssv" id="ss-modalidade">—</span></div>
+            <div class="selection-summary-item"><span class="ssl">Garantia</span><span class="ssv" id="ss-garantia">—</span></div>
+          </div>
+          <div id="ss-valores" class="selection-summary-valores" style="display:none;">
+            <div class="ssv-row"><span>Valor Semanal:</span><strong id="ss-valor-semanal">—</strong></div>
+            <div class="ssv-row"><span>Caução Inicial:</span><strong id="ss-caucao-inicial">—</strong></div>
+            <div class="ssv-row"><span>Caução Total:</span><strong id="ss-caucao-total">—</strong></div>
+            <div class="ssv-row" id="ss-parcelas-row" style="display:none;"><span>Parcelas:</span><strong id="ss-parcelas">—</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wizard-nav"><div></div><button type="button" class="btn btn-primary" id="btn-step1-next" onclick="nextStep(2)" disabled>Confirmar e Avançar →</button></div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- ETAPA 2: Dados Pessoais                      -->
+    <!-- ============================================ -->
+    <div class="wizard-step-content" id="stepContent2">
+      <div class="step-title">Dados Pessoais</div>
+      <div class="step-desc">Preencha suas informações básicas para iniciarmos sua análise.</div>
+      <div class="wizard-section">
+        <div class="wizard-section-title">Informações de Contato</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Nome Completo <span class="required">*</span></label><input type="text" name="nome" id="inputNome" required placeholder="Seu nome completo" value="<%= typeof formData !== 'undefined' ? formData.nome : '' %>"></div>
+          <div class="form-group"><label>CPF <span class="required">*</span></label><input type="text" name="cpf" id="inputCpf" required placeholder="000.000.000-00" maxlength="14" value="<%= typeof formData !== 'undefined' ? formData.cpf : '' %>"></div>
+          <div class="form-group"><label>E-mail <span class="required">*</span></label><input type="email" name="email" id="inputEmail" required placeholder="seu@email.com" value="<%= typeof formData !== 'undefined' ? formData.email : '' %>"></div>
+          <div class="form-group"><label>WhatsApp <span class="required">*</span></label><input type="tel" name="whatsapp" id="inputWhatsapp" required placeholder="(21) 99999-9999" maxlength="15" value="<%= typeof formData !== 'undefined' ? formData.whatsapp : '' %>"></div>
+          <div class="form-group"><label>Estado Civil</label><select name="estado_civil" id="inputEstadoCivil"><option value="">Selecione...</option><option value="solteiro">Solteiro(a)</option><option value="casado">Casado(a)</option><option value="divorciado">Divorciado(a)</option><option value="viuvo">Viúvo(a)</option><option value="uniao_estavel">União Estável</option></select></div>
+          <div class="form-group"><label>Código de Indicação</label><input type="text" name="codigo_indicacao" id="inputCodIndicacao" placeholder="Se foi indicado, digite o código" value=""></div>
+        </div>
+      </div>
+      <div class="wizard-nav"><button type="button" class="btn btn-prev" onclick="prevStep(1)">← Voltar</button><button type="button" class="btn btn-primary" onclick="nextStep(3)">Próximo →</button></div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- ETAPA 3: Documentos Pessoais                 -->
+    <!-- ============================================ -->
+    <div class="wizard-step-content" id="stepContent3">
+      <div class="step-title">Documentos Pessoais</div>
+      <div class="step-desc">Envie seus documentos. Nosso sistema extrai os dados automaticamente via IA.</div>
+
+      <!-- CNH -->
+      <div class="wizard-section">
+        <div class="wizard-section-title">🪪 CNH Digital (obrigatório)</div>
+        <div class="upload-box" id="cnh-upload-box">
+          <div class="upload-box-header"><span class="upload-icon">🪪</span><div><strong>CNH Digital (PDF) <span class="required">*</span></strong><small>Envie o PDF da sua CNH digital — dados serão preenchidos automaticamente</small></div></div>
+          <input type="file" name="cnh_pdf" id="cnh_pdf" accept=".pdf" onchange="handleFileUpload(this, 'cnh')">
+          <div class="upload-preview" id="cnh-preview"><span class="file-icon">📄</span><span class="file-name" id="cnh-filename"></span><button type="button" class="file-remove" onclick="removeFile('cnh')">✕</button></div>
+          <div class="upload-loading" id="cnh-loading"><div class="spinner"></div><span>Analisando CNH com IA...</span></div>
+          <div class="extracted-data" id="cnh-extracted">
+            <div class="extracted-title">✅ Dados extraídos automaticamente — revise e corrija se necessário:</div>
+            <div class="extracted-fields">
+              <div class="extracted-field"><span class="extracted-label">Nome</span><span class="extracted-value" id="cnh-nome"></span></div>
+              <div class="extracted-field"><span class="extracted-label">CPF</span><span class="extracted-value" id="cnh-cpf"></span></div>
+              <div class="extracted-field"><span class="extracted-label">RG</span><span class="extracted-value" id="cnh-rg"></span></div>
+              <div class="extracted-field"><span class="extracted-label">Nascimento</span><span class="extracted-value" id="cnh-nascimento"></span></div>
+              <div class="extracted-field"><span class="extracted-label">Mãe</span><span class="extracted-value" id="cnh-mae"></span></div>
+              <div class="extracted-field"><span class="extracted-label">Pai</span><span class="extracted-value" id="cnh-pai"></span></div>
+              <div class="extracted-field"><span class="extracted-label">Categoria</span><span class="extracted-value" id="cnh-categoria"></span></div>
+              <div class="extracted-field"><span class="extracted-label">Registro</span><span class="extracted-value" id="cnh-registro"></span></div>
+              <div class="extracted-field"><span class="extracted-label">Validade</span><span class="extracted-value" id="cnh-validade"></span></div>
+              <div class="extracted-field"><span class="extracted-label">1ª Habilitação</span><span class="extracted-value" id="cnh-primeira"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comprovante de Residência -->
+      <div class="wizard-section">
+        <div class="wizard-section-title">🏠 Comprovante de Residência</div>
+        <div class="upload-box" id="residencia-upload-box">
+          <div class="upload-box-header"><span class="upload-icon">🏠</span><div><strong>Comprovante de Residência (PDF/imagem)</strong><small>Conta de luz, água ou telefone recente — dados serão extraídos automaticamente</small></div></div>
+          <input type="file" name="comprovante_residencia" id="comprovante_residencia" accept=".pdf,image/*" onchange="handleFileUpload(this, 'residencia')">
+          <div class="upload-preview" id="residencia-preview"><span class="file-icon">📄</span><span class="file-name" id="residencia-filename"></span><button type="button" class="file-remove" onclick="removeFile('residencia')">✕</button></div>
+          <div class="upload-loading" id="residencia-loading"><div class="spinner"></div><span>Analisando comprovante com IA...</span></div>
+          <div class="extracted-data" id="residencia-extracted">
+            <div class="extracted-title">✅ Endereço extraído automaticamente:</div>
+            <div class="extracted-fields">
+              <div class="extracted-field full-width"><span class="extracted-label">Endereço Completo</span><span class="extracted-value" id="residencia-endereco"></span></div>
+              <div class="extracted-field"><span class="extracted-label">Cidade</span><span class="extracted-value" id="residencia-cidade"></span></div>
+              <div class="extracted-field"><span class="extracted-label">UF</span><span class="extracted-value" id="residencia-estado"></span></div>
+              <div class="extracted-field"><span class="extracted-label">CEP</span><span class="extracted-value" id="residencia-cep"></span></div>
+              <div class="extracted-field"><span class="extracted-label">Titular</span><span class="extracted-value" id="residencia-titular"></span></div>
+              <div class="extracted-field"><span class="extracted-label">Tipo Documento</span><span class="extracted-value" id="residencia-tipo"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Print Perfil Uber -->
+      <div class="wizard-section">
+        <div class="wizard-section-title">🚗 Print Perfil Uber (obrigatório)</div>
+        <div class="upload-box" id="uber-upload-box">
+          <div class="upload-box-header"><span class="upload-icon">🚗</span><div><strong>Print do Perfil Uber (imagem) <span class="required">*</span></strong><small>Captura de tela do seu perfil na plataforma Uber</small></div><span class="upload-success-badge" id="uber-success-badge">✅ Enviado</span></div>
+          <input type="file" name="print_uber" id="print_uber" accept="image/*" onchange="handleFileUpload(this, 'uber')">
+          <div class="upload-preview" id="uber-preview"><span class="file-icon">🖼️</span><span class="file-name" id="uber-filename"></span><button type="button" class="file-remove" onclick="removeFile('uber')">✕</button></div>
+          <div class="upload-loading" id="uber-loading"><div class="spinner"></div><span>Enviando imagem...</span></div>
+        </div>
+      </div>
+
+      <!-- Print Score Serasa -->
+      <div class="wizard-section">
+        <div class="wizard-section-title">📊 Print Score Serasa (obrigatório)</div>
+        <div class="upload-box" id="serasa-upload-box">
+          <div class="upload-box-header"><span class="upload-icon">📊</span><div><strong>Print do Score Serasa (imagem) <span class="required">*</span></strong><small>Captura de tela do seu score no Serasa — será analisado por IA</small></div></div>
+          <input type="file" name="print_serasa" id="print_serasa" accept="image/*" onchange="handleFileUploadSerasa(this)">
+          <div class="upload-preview-pdf" id="serasa-preview"><span class="pdf-icon">🖼️</span><span class="pdf-name" id="serasa-filename"></span><button type="button" class="pdf-remove" onclick="removeFile('serasa')">✕</button></div>
+          <div class="upload-loading" id="serasa-loading"><div class="spinner"></div><span>Analisando score Serasa com IA...</span></div>
+          <div class="extracted-data" id="serasa-extracted">
+            <div class="extracted-title">✅ Dados extraídos do Serasa:</div>
+            <div class="extracted-fields">
+              <div class="extracted-field"><span class="extracted-label">Score</span><span class="extracted-value" id="serasa-score"></span></div>
+              <div class="extracted-field"><span class="extracted-label">Faixa</span><span class="extracted-value" id="serasa-faixa"></span></div>
+              <div class="extracted-field"><span class="extracted-label">Nome</span><span class="extracted-value" id="serasa-nome"></span></div>
+              <div class="extracted-field"><span class="extracted-label">CPF</span><span class="extracted-value" id="serasa-cpf"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Certidão de Casamento (condicional) -->
+      <div class="wizard-section" id="casamento-section" style="display:none;">
+        <div class="wizard-section-title">💍 Certidão de Casamento</div>
+        <div class="upload-box" id="casamento-upload-box">
+          <div class="upload-box-header"><span class="upload-icon">💍</span><div><strong>Certidão de Casamento (PDF/imagem)</strong><small>Obrigatório para estado civil Casado ou União Estável</small></div></div>
+          <input type="file" name="certidao_casamento" id="certidao_casamento" accept=".pdf,image/*" onchange="handleFileUpload(this, 'casamento')">
+          <div class="upload-preview-pdf" id="casamento-preview"><span class="pdf-icon">📄</span><span class="pdf-name" id="casamento-filename"></span><button type="button" class="pdf-remove" onclick="removeFile('casamento')">✕</button></div>
+        </div>
+      </div>
+
+      <div class="wizard-nav"><button type="button" class="btn btn-prev" onclick="prevStep(2)">← Voltar</button><button type="button" class="btn btn-primary" onclick="nextStep(4)">Próximo →</button></div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- ETAPA 4: Documentos da Garantia               -->
+    <!-- ============================================ -->
+    <div class="wizard-step-content" id="stepContent4">
+      <div class="step-title">Documentos da Garantia</div>
+      <div class="step-desc" id="garantee-desc">Preencha os dados e envie os documentos do fiador ou avalista.</div>
+
+      <!-- Info box mostrando qual garantia foi selecionada -->
+      <div class="garante-info-box" id="garante-info-box">
+        <p><strong>Garantia selecionada:</strong> <span id="garantee-tipo-label">—</span></p>
+        <p id="garantee-tipo-desc" style="margin-top:4px;">—</p>
+      </div>
+
+      <!-- Campos do Fiador (visíveis quando garantia = fiador) -->
+      <div id="fiador-fields" style="display:none;">
+        <div class="step-garante-docs">
+          <div class="wizard-section-title">🤝 Dados do Fiador</div>
+          <div class="form-grid">
+            <div class="form-group"><label>Nome Completo do Fiador <span class="required">*</span></label><input type="text" name="fiador_nome" id="fiadorNome" placeholder="Nome completo"></div>
+            <div class="form-group"><label>CPF do Fiador <span class="required">*</span></label><input type="text" name="fiador_cpf" id="fiadorCpf" placeholder="000.000.000-00" maxlength="14"></div>
+            <div class="form-group"><label>RG do Fiador</label><input type="text" name="fiador_rg" id="fiadorRg" placeholder="00.000.000-0"></div>
+          </div>
+          <div class="wizard-section" style="margin-top:16px;">
+            <div class="wizard-section-title">📄 Documento de Identidade do Fiador (PDF) <span class="required">*</span></div>
+            <div class="upload-box" id="fiador-doc-upload-box">
+              <div class="upload-box-header"><span class="upload-icon">📄</span><div><strong>CNH ou RG (PDF)</strong><small>Documento de identificação com foto do fiador</small></div></div>
+              <input type="file" name="fiador_documento" id="fiador_documento" accept=".pdf" onchange="handleGaranteUpload(this, 'fiador-doc')">
+              <div class="upload-preview-pdf" id="fiador-doc-preview"><span class="pdf-icon">📄</span><span class="pdf-name" id="fiador-doc-filename"></span><button type="button" class="pdf-remove" onclick="removeGaranteFile('fiador-doc')">✕</button></div>
+              <div class="upload-loading" id="fiador-doc-loading"><div class="spinner"></div><span>Enviando documento...</span></div>
+            </div>
+          </div>
+          <div class="wizard-section" style="margin-top:16px;">
+            <div class="wizard-section-title">📄 Documento Adicional do Fiador (PDF) <span class="required">*</span></div>
+            <div class="upload-box" id="fiador-extra-upload-box">
+              <div class="upload-box-header"><span class="upload-icon">📄</span><div><strong>Documento do imóvel ou comprovante</strong><small>Escritura, IPTU ou comprovante de residência do fiador</small></div></div>
+              <input type="file" name="fiador_documento_extra" id="fiador_documento_extra" accept=".pdf" onchange="handleGaranteUpload(this, 'fiador-extra')">
+              <div class="upload-preview-pdf" id="fiador-extra-preview"><span class="pdf-icon">📄</span><span class="pdf-name" id="fiador-extra-filename"></span><button type="button" class="pdf-remove" onclick="removeGaranteFile('fiador-extra')">✕</button></div>
+              <div class="upload-loading" id="fiador-extra-loading"><div class="spinner"></div><span>Enviando documento...</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Campos do Avalista (visíveis quando garantia = avalista) -->
+      <div id="avalista-fields" style="display:none;">
+        <div class="step-garante-docs">
+          <div class="wizard-section-title">📋 Dados do Avalista</div>
+          <div class="form-grid">
+            <div class="form-group"><label>Nome Completo do Avalista <span class="required">*</span></label><input type="text" name="avalista_nome" id="avalistaNome" placeholder="Nome completo"></div>
+            <div class="form-group"><label>CPF do Avalista <span class="required">*</span></label><input type="text" name="avalista_cpf" id="avalistaCpf" placeholder="000.000.000-00" maxlength="14"></div>
+            <div class="form-group"><label>RG do Avalista</label><input type="text" name="avalista_rg" id="avalistaRg" placeholder="00.000.000-0"></div>
+          </div>
+          <div class="wizard-section" style="margin-top:16px;">
+            <div class="wizard-section-title">📄 Documento de Identidade do Avalista (PDF) <span class="required">*</span></div>
+            <div class="upload-box" id="avalista-doc-upload-box">
+              <div class="upload-box-header"><span class="upload-icon">📄</span><div><strong>CNH ou RG (PDF)</strong><small>Documento de identificação com foto do avalista</small></div></div>
+              <input type="file" name="avalista_documento" id="avalista_documento" accept=".pdf" onchange="handleGaranteUpload(this, 'avalista-doc')">
+              <div class="upload-preview-pdf" id="avalista-doc-preview"><span class="pdf-icon">📄</span><span class="pdf-name" id="avalista-doc-filename"></span><button type="button" class="pdf-remove" onclick="removeGaranteFile('avalista-doc')">✕</button></div>
+              <div class="upload-loading" id="avalista-doc-loading"><div class="spinner"></div><span>Enviando documento...</span></div>
+            </div>
+          </div>
+          <div class="wizard-section" style="margin-top:16px;">
+            <div class="wizard-section-title">📊 Print Score Serasa do Avalista (imagem) <span class="required">*</span></div>
+            <div class="upload-box" id="avalista-serasa-upload-box">
+              <div class="upload-box-header"><span class="upload-icon">📊</span><div><strong>Print Score Serasa (imagem)</strong><small>Score do avalista — será analisado por IA</small></div></div>
+              <input type="file" name="avalista_serasa" id="avalista_serasa" accept="image/*" onchange="handleGaranteUpload(this, 'avalista-serasa')">
+              <div class="upload-preview-pdf" id="avalista-serasa-preview"><span class="pdf-icon">🖼️</span><span class="pdf-name" id="avalista-serasa-filename"></span><button type="button" class="pdf-remove" onclick="removeGaranteFile('avalista-serasa')">✕</button></div>
+              <div class="upload-loading" id="avalista-serasa-loading"><div class="spinner"></div><span>Enviando print...</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sem Garantia — apenas informativo -->
+      <div id="sem-garantia-fields" style="display:none;">
+        <div class="garante-info-box" style="background:#fff3cd;border-color:#ffc107;">
+          <p><strong>Sem Garantia:</strong> Será necessário pagar caução inicial equivalente a 6 semanas + parcelas semanais de R$ 200.</p>
+        </div>
+      </div>
+
+      <div class="wizard-nav"><button type="button" class="btn btn-prev" onclick="prevStep(3)">← Voltar</button><button type="button" class="btn btn-primary" onclick="nextStep(5)">Próximo →</button></div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- ETAPA 5: Revisão                              -->
+    <!-- ============================================ -->
+    <div class="wizard-step-content" id="stepContent5">
+      <div class="step-title">Revisão da Proposta de Interesse</div>
+      <div class="step-desc">Revise todos os dados antes de enviar. Você pode voltar para editar qualquer etapa.</div>
+
+      <!-- Veículo e Contrato -->
+      <div class="review-section">
+        <h4>Veículo e Contrato <a href="#" onclick="goToStep(1); return false;" class="edit-link">Editar</a></h4>
+        <div class="review-grid">
+          <div class="review-item"><span class="label">Veículo</span><span class="value" id="review-veiculo">—</span></div>
+          <div class="review-item"><span class="label">Modalidade</span><span class="value" id="review-modalidade">—</span></div>
+          <div class="review-item"><span class="label">Garantia</span><span class="value" id="review-garantia">—</span></div>
+          <div class="review-item"><span class="label">Valor Semanal</span><span class="value" id="review-valor-semanal">—</span></div>
+        </div>
+      </div>
+
+      <!-- Dados Pessoais -->
+      <div class="review-section">
+        <h4>Dados Pessoais <a href="#" onclick="goToStep(2); return false;" class="edit-link">Editar</a></h4>
+        <div class="review-grid">
+          <div class="review-item"><span class="label">Nome</span><span class="value" id="review-nome">—</span></div>
+          <div class="review-item"><span class="label">CPF</span><span class="value" id="review-cpf">—</span></div>
+          <div class="review-item"><span class="label">E-mail</span><span class="value" id="review-email">—</span></div>
+          <div class="review-item"><span class="label">WhatsApp</span><span class="value" id="review-whatsapp">—</span></div>
+          <div class="review-item"><span class="label">Estado Civil</span><span class="value" id="review-estado-civil">—</span></div>
+          <div class="review-item"><span class="label">Código Indicação</span><span class="value" id="review-cod-indicacao">—</span></div>
+        </div>
+      </div>
+
+      <!-- Documentos Pessoais -->
+      <div class="review-section">
+        <h4>Documentos Pessoais <a href="#" onclick="goToStep(3); return false;" class="edit-link">Editar</a></h4>
+        <div class="review-grid">
+          <div class="review-item"><span class="label">CNH</span><span class="value" id="review-cnh">—</span></div>
+          <div class="review-item"><span class="label">Comprovante Residência</span><span class="value" id="review-residencia">—</span></div>
+          <div class="review-item"><span class="label">Print Uber</span><span class="value" id="review-uber">—</span></div>
+          <div class="review-item"><span class="label">Print Serasa</span><span class="value" id="review-serasa">—</span></div>
+        </div>
+      </div>
+
+      <!-- Garantia -->
+      <div class="review-section">
+        <h4>Documentos da Garantia <a href="#" onclick="goToStep(4); return false;" class="edit-link">Editar</a></h4>
+        <div class="review-grid">
+          <div class="review-item"><span class="label">Tipo</span><span class="value" id="review-garantia-doc-tipo">—</span></div>
+          <div class="review-item"><span class="label">Nome</span><span class="value" id="review-garantia-nome">—</span></div>
+          <div class="review-item"><span class="label">CPF</span><span class="value" id="review-garantia-cpf">—</span></div>
+          <div class="review-item"><span class="label">Documento Identidade</span><span class="value" id="review-garantia-doc-id">—</span></div>
+          <div class="review-item"><span class="label">Documento Extra</span><span class="value" id="review-garantia-doc-extra">—</span></div>
+        </div>
+      </div>
+
+      <div class="wizard-nav"><button type="button" class="btn btn-prev" onclick="prevStep(4)">← Voltar</button><button type="submit" class="btn btn-success">Enviar Proposta de Interesse</button></div>
+    </div>
+
+  </form>
+  <% } %>
+</div>
+
+<script>
+// ==================== STATE ====================
+var currentStep = 1;
+var totalSteps = 5;
+var selectedVeiculo = null;
+var selectedModalidade = null;
+var selectedGarantia = null;
+var stepData = { 1: {}, 2: {}, 3: {}, 4: {}, 5: {} };
+var contratoGarantia = null; // track which garantia is selected
+
+// ==================== NAVIGATION ====================
+function goToStep(n) {
+  document.querySelectorAll('.wizard-step-content').forEach(function(el) { el.classList.remove('active'); });
+  document.querySelectorAll('.wizard-step-dot').forEach(function(el) { el.classList.remove('active','done'); });
+  document.querySelectorAll('.wizard-step-line').forEach(function(el) { el.classList.remove('done'); });
+  document.getElementById('stepContent' + n).classList.add('active');
+  for (var i = 1; i <= totalSteps; i++) {
+    var dot = document.getElementById('stepDot'+i);
+    if (i < n) { dot.classList.add('done'); dot.innerHTML = '✓'; var line = document.getElementById('stepLine'+i); if(line) line.classList.add('done'); }
+    else if (i === n) { dot.classList.add('active'); dot.innerHTML = i; }
+    else { dot.innerHTML = i; }
+  }
+  document.getElementById('progressBar').style.width = ((n-1) / (totalSteps-1) * 100) + '%';
+  currentStep = n;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (n === 5) populateReview();
+}
+
+function nextStep(n) {
+  if (currentStep === 1) {
+    if (!selectedVeiculo) { alert('Selecione um veículo.'); return; }
+    if (!selectedModalidade) { alert('Selecione uma modalidade de contrato.'); return; }
+    if (!selectedGarantia) { alert('Selecione o tipo de garantia.'); return; }
+    var modeloFinal = selectedModalidade === 'locacao_padrao' ? 'locacao_padrao' : 'locacao_compra_' + (selectedGarantia || 'fiador');
+    stepData[1] = { veiculo_id: selectedVeiculo.id, veiculo_nome: selectedVeiculo.nome, modalidade: selectedModalidade, garantia: selectedGarantia, contratoModelo: modeloFinal };
+    document.getElementById('formVeiculoId').value = selectedVeiculo.id;
+    document.getElementById('contratoModeloFinal').value = modeloFinal;
+    document.getElementById('garantiaTipoFinal').value = selectedGarantia;
+  }
+  if (currentStep === 2) {
+    var nome = document.getElementById('inputNome').value.trim();
+    var cpf = document.getElementById('inputCpf').value.trim();
+    var email = document.getElementById('inputEmail').value.trim();
+    var whatsapp = document.getElementById('inputWhatsapp').value.trim();
+    if (!nome) { alert('Preencha seu nome.'); document.getElementById('inputNome').focus(); return; }
+    if (!cpf) { alert('Preencha seu CPF.'); document.getElementById('inputCpf').focus(); return; }
+    if (!email) { alert('Preencha seu e-mail.'); document.getElementById('inputEmail').focus(); return; }
+    if (!whatsapp) { alert('Preencha seu WhatsApp.'); document.getElementById('inputWhatsapp').focus(); return; }
+    stepData[2] = { nome:nome, cpf:cpf, email:email, whatsapp:whatsapp, estado_civil:document.getElementById('inputEstadoCivil').value, codigo_indicacao:document.getElementById('inputCodIndicacao').value.trim() };
+  }
+  if (currentStep === 3) {
+    var sd3 = stepData[3] || {};
+    if (!sd3.cnhEnviada) { alert('⚠️ Envie a CNH para avançar.'); return; }
+    if (!sd3.serasaEnviada) { alert('⚠️ Envie o Print do Score Serasa para avançar.'); return; }
+    if (!sd3.uberEnviado) { alert('⚠️ Envie o Print do Perfil Uber para avançar.'); return; }
+    stepData[3] = { cnhEnviada: sd3.cnhEnviada||false, residenciaEnviada: sd3.residenciaEnviada||false, uberEnviado: sd3.uberEnviado||false, serasaEnviada: sd3.serasaEnviada||false };
+  }
+  if (currentStep === 4) {
+    if (selectedGarantia === 'fiador' || selectedGarantia === 'avalista') {
+      var prefix = selectedGarantia === 'fiador' ? 'fiador' : 'avalista';
+      var gNome = document.getElementById(prefix+'Nome').value.trim();
+      var gCpf = document.getElementById(prefix+'Cpf').value.trim();
+      if (!gNome) { alert('⚠️ Preencha o nome do ' + selectedGarantia+'.'); document.getElementById(prefix+'Nome').focus(); return; }
+      if (!gCpf) { alert('⚠️ Preencha o CPF do ' + selectedGarantia+'.'); document.getElementById(prefix+'Cpf').focus(); return; }
+      // Exigir documentos do garante
+      var sd4 = stepData[4] || {};
+      var docKey = selectedGarantia === 'fiador' ? 'fiador-doc' : 'avalista-doc';
+      if (!sd4[docKey]) { alert('⚠️ Envie o documento de identidade do ' + selectedGarantia + ' para avançar.'); return; }
+    }
+    // stepData[4] já contém as keys fiador-doc, fiador-extra, etc. Não sobrescrever.
+  }
+  goToStep(n);
+}
+
+function prevStep(n) { goToStep(n); }
+
+// ==================== STEP 1: VEÍCULO + MODALIDADE + GARANTIA ====================
+var preselectVeiculoId = <% if (veiculo) { %><%= veiculo.id %><% } else { %>null<% } %>;
+var preselectModalidade = <% if (modalidadePadrao) { %>'<%= modalidadePadrao %>'<% } else { %>null<% } %>;
+var preselectGarantia = <% if (garantiaPadrao) { %>'<%= garantiaPadrao %>'<% } else { %>null<% } %>;
+
+function selectModalidade(mod, el) {
+  document.querySelectorAll('.contract-modalidade').forEach(function(c){ c.classList.remove('selected'); c.querySelector('input').checked = false; });
+  el.classList.add('selected');
+  el.querySelector('input').checked = true;
+  selectedModalidade = mod;
+  selectedGarantia = null;
+  document.querySelectorAll('.contract-garantia').forEach(function(c){ c.classList.remove('selected'); c.querySelector('input').checked = false; });
+  document.getElementById('garantia-section').style.display = 'block';
+  document.getElementById('selection-summary').style.display = 'none';
+  document.getElementById('btn-step1-next').disabled = true;
+  updateSelectionSummary();
+}
+
+function selectGarantia(gar, el) {
+  document.querySelectorAll('.contract-garantia').forEach(function(c){ c.classList.remove('selected'); c.querySelector('input').checked = false; });
+  el.classList.add('selected');
+  el.querySelector('input').checked = true;
+  selectedGarantia = gar;
+  contratoGarantia = gar;
+  updateSelectionSummary();
+  // Habilitar botão sempre que garantia for selecionada (obrigatório para ambas modalidades)
+  var canAdvance = selectedVeiculo && selectedModalidade && selectedGarantia;
+  document.getElementById('btn-step1-next').disabled = !canAdvance;
+}
+
+function updateSelectionSummary() {
+  if (!selectedVeiculo || !selectedModalidade) return;
+  document.getElementById('selection-summary').style.display = 'block';
+  document.getElementById('ss-veiculo').textContent = selectedVeiculo.nome;
+  document.getElementById('ss-modalidade').textContent = selectedModalidade === 'locacao_padrao' ? 'Locação Padrão' : 'Locação + Compra';
+  var garLabel = selectedGarantia === 'fiador' ? 'Com Fiador' : selectedGarantia === 'avalista' ? 'Com Avalista' : selectedGarantia === 'sem_garantia' ? 'Sem Garantia' : '—';
+  document.getElementById('ss-garantia').textContent = garLabel;
+  // Buscar valores
+  var cat = selectedModalidade;
+  var gar = selectedGarantia || 'fiador';
+  fetch('/api/contratos/categorias?categoria=' + cat + '&garantia=' + gar)
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if (data.success && data.modelos && data.modelos.length > 0) {
+        var modelo = null;
+        for (var i=0;i<data.modelos.length;i++) {
+          if (data.modelos[i].veiculo_id == selectedVeiculo.id || data.modelos[i].veiculo_nome === selectedVeiculo.nome) { modelo = data.modelos[i]; break; }
+        }
+        if (modelo) {
+          document.getElementById('ss-valores').style.display = 'block';
+          document.getElementById('ss-valor-semanal').textContent = 'R$ ' + Number(modelo.valor_semanal).toLocaleString('pt-BR',{minimumFractionDigits:2});
+          document.getElementById('ss-caucao-inicial').textContent = 'R$ ' + Number(modelo.caucao_inicial).toLocaleString('pt-BR',{minimumFractionDigits:2});
+          document.getElementById('ss-caucao-total').textContent = 'R$ ' + Number(modelo.caucao_total).toLocaleString('pt-BR',{minimumFractionDigits:2});
+          if (modelo.parcelas_quantidade > 0) {
+            document.getElementById('ss-parcelas-row').style.display = 'flex';
+            document.getElementById('ss-parcelas').textContent = modelo.parcelas_quantidade + 'x R$ ' + Number(modelo.parcelas_valor).toLocaleString('pt-BR',{minimumFractionDigits:2});
+          } else {
+            document.getElementById('ss-parcelas-row').style.display = 'none';
+          }
+        }
+      }
+    }).catch(function(){});
+}
+
+// ==================== STEP 3: UPLOADS ====================
+function handleFileUpload(input, type) {
+  var file = input.files[0]; if (!file) return;
+  var preview = document.getElementById(type + '-preview');
+  var filename = document.getElementById(type + '-filename');
+  var uploadBox = document.getElementById(type + '-upload-box') || document.getElementById(type + '-upload-box');
+  filename.textContent = file.name;
+  preview.style.display = 'flex';
+  uploadBox.classList.add('has-file');
+  var loading = document.getElementById(type + '-loading');
+  // Upload de imagem simples (Uber)
+  if (type === 'uber') {
+    loading.classList.add('active'); uploadBox.classList.add('uploading');
+    var fd = new FormData(); fd.append('image', file); fd.append('type', type);
+    fetch('/api/upload-imagem', { method:'POST', body:fd, credentials:'include' })
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      loading.classList.remove('active'); uploadBox.classList.remove('uploading');
+      if (data.success) {
+        stepData[3].uberEnviado = true;
+        markUploadSuccess(type);
+      } else { alert('Erro no upload da imagem. Tente novamente.'); }
+    }).catch(function(){ loading.classList.remove('active'); uploadBox.classList.remove('uploading'); alert('Erro no envio. Verifique sua conexão e tente novamente.'); });
+    return;
+  }
+  // Upload com análise IA (CNH, Residência, Serasa)
+  loading.classList.add('active'); uploadBox.classList.add('uploading');
+  var fd = new FormData(); fd.append('document', file);
+  var endpoint = type === 'cnh' ? '/api/analisar-cnh' : type === 'residencia' ? '/api/analisar-residencia' : '/api/analisar-serasa';
+  fetch(endpoint, { method:'POST', body:fd, credentials:'include' })
+  .then(function(r){ return r.json(); })
+  .then(function(data){
+    loading.classList.remove('active'); uploadBox.classList.remove('uploading');
+    if (data.success) {
+      if (type === 'cnh') { populateCnhData(data); stepData[3].cnhEnviada = true; }
+      else if (type === 'residencia') { populateResidenciaData(data); stepData[3].residenciaEnviada = true; }
+      else if (type === 'serasa') { populateSerasaData(data); stepData[3].serasaEnviada = true; }
+      markUploadSuccess(type);
+    }
+  }).catch(function(){ loading.classList.remove('active'); uploadBox.classList.remove('uploading'); console.error('Erro ao analisar:', type); });
+}
+
+function handleFileUploadSerasa(input) {
+  handleFileUpload(input, 'serasa');
+}
+
+function removeFile(type) {
+  var inputId = type==='cnh' ? 'cnh_pdf' : type==='residencia' ? 'comprovante_residencia' : type==='uber' ? 'print_uber' : type==='serasa' ? 'print_serasa' : type==='casamento' ? 'certidao_casamento' : type;
+  var input = document.getElementById(inputId);
+  var preview = document.getElementById(type + '-preview');
+  var uploadBox = document.getElementById(type + '-upload-box');
+  var extracted = document.getElementById(type + '-extracted');
+  if(input) input.value = '';
+  preview.style.display = 'none';
+  uploadBox.classList.remove('has-file');
+  if(extracted) extracted.classList.remove('active');
+  if(type==='cnh') stepData[3].cnhEnviada = false;
+  else if(type==='residencia') stepData[3].residenciaEnviada = false;
+  else if(type==='uber') stepData[3].uberEnviado = false;
+  else if(type==='serasa') stepData[3].serasaEnviada = false;
+}
+
+function populateCnhData(data) {
+  var ex = document.getElementById('cnh-extracted'); if(ex) ex.classList.add('active');
+  var f = {'cnh-nome':data.nome,'cnh-cpf':data.cpf,'cnh-rg':data.rg,'cnh-nascimento':data.data_nascimento,'cnh-mae':data.nome_mae,'cnh-pai':data.nome_pai,'cnh-categoria':data.categoria,'cnh-registro':data.registro,'cnh-validade':data.validade,'cnh-primeira':data.primeira_habilitacao};
+  for(var id in f){var el=document.getElementById(id); if(el&&f[id]) el.textContent=f[id];}
+  setHidden('cnh_extraida_nome',data.nome); setHidden('cnh_extraida_cpf',data.cpf); setHidden('cnh_extraida_rg',data.rg); setHidden('cnh_extraida_orgao',data.orgao_expeditor); setHidden('cnh_extraida_uf',data.uf_expeditor); setHidden('cnh_extraida_nascimento',data.data_nascimento); setHidden('cnh_extraida_mae',data.nome_mae); setHidden('cnh_extraida_pai',data.nome_pai); setHidden('cnh_extraida_registro',data.registro); setHidden('cnh_extraida_categoria',data.categoria); setHidden('cnh_extraida_validade',data.validade); setHidden('cnh_extraida_primeira',data.primeira_habilitacao); setHidden('cnh_extraida_emissao',data.data_emissao);
+  if(data.nome && !document.getElementById('inputNome').value) document.getElementById('inputNome').value = data.nome;
+  if(data.cpf && !document.getElementById('inputCpf').value) document.getElementById('inputCpf').value = data.cpf;
+  // Aplicar máscara no CPF preenchido pela IA
+  aplicarMascaraCpf(document.getElementById('inputCpf'));
+}
+
+function populateResidenciaData(data) {
+  var ex = document.getElementById('residencia-extracted'); if(ex) ex.classList.add('active');
+  var f = {'residencia-endereco':data.endereco_completo,'residencia-cidade':data.cidade,'residencia-estado':data.estado,'residencia-cep':data.cep,'residencia-titular':data.nome_titular||'—','residencia-tipo':data.tipo_documento||'—'};
+  for(var id in f){var el=document.getElementById(id); if(el&&f[id]) el.textContent=f[id];}
+  setHidden('endereco_completo',data.endereco_completo); setHidden('endereco_cidade',data.cidade); setHidden('endereco_estado',data.estado); setHidden('endereco_cep',data.cep);
+}
+
+function populateSerasaData(data) {
+  var ex = document.getElementById('serasa-extracted'); if(ex) ex.classList.add('active');
+  if(data.score) document.getElementById('serasa-score').textContent = data.score;
+  if(data.faixa) document.getElementById('serasa-faixa').textContent = data.faixa;
+  if(data.nome) document.getElementById('serasa-nome').textContent = data.nome;
+  if(data.cpf) document.getElementById('serasa-cpf').textContent = data.cpf;
+}
+
+function markUploadSuccess(type) {
+  var box = document.getElementById(type + '-upload-box');
+  if(box) box.classList.add('upload-success');
+}
+
+// ==================== STEP 4: GARANTIA ====================
+// Guarda arquivos do garante em memória para envio no submit final
+var garanteFiles = {}; // { 'fiador-doc': File, 'fiador-extra': File, ... }
+function handleGaranteUpload(input, type) {
+  var file = input.files[0]; if (!file) return;
+  var preview = document.getElementById(type + '-preview');
+  var filename = document.getElementById(type + '-filename');
+  var uploadBox = document.getElementById(type + '-upload-box');
+  var loading = document.getElementById(type + '-loading');
+  filename.textContent = file.name;
+  preview.classList.add('active');
+  loading.classList.add('active');
+  uploadBox.classList.add('uploading');
+  // Guardar arquivo para envio no submit final
+  garanteFiles[type] = file;
+  stepData[4][type] = true;
+  setTimeout(function(){
+    loading.classList.remove('active');
+    uploadBox.classList.remove('uploading');
+    alert('✅ "' + file.name + '" anexado. Será enviado ao finalizar o cadastro.');
+  }, 500);
+}
+
+function removeGaranteFile(type) {
+  var input = document.getElementById(type);
+  var preview = document.getElementById(type + '-preview');
+  if(input) input.value = '';
+  preview.classList.remove('active');
+  stepData[4][type] = false;
+}
+
+// ==================== STEP 5: REVISÃO ====================
+function populateReview() {
+  var s1 = stepData[1]||{};
+  var s2 = stepData[2]||{};
+  var s3 = stepData[3]||{};
+  var s4 = stepData[4]||{};
+  document.getElementById('review-veiculo').textContent = s1.veiculo_nome || '—';
+  document.getElementById('review-modalidade').textContent = s1.modalidade==='locacao_padrao' ? 'Locação Padrão' : s1.modalidade==='locacao_compra' ? 'Locação + Compra' : '—';
+  var garR = s1.garantia==='fiador' ? '🤝 Com Fiador' : s1.garantia==='avalista' ? '📋 Com Avalista' : s1.garantia==='sem_garantia' ? '🔓 Sem Garantia' : '—';
+  document.getElementById('review-garantia').textContent = garR;
+  // Valor semanal
+  if(s1.veiculo_nome && s1.modalidade) {
+    fetch('/api/contratos/categorias?categoria='+s1.modalidade+'&garantia='+(s1.garantia||'fiador'))
+    .then(function(r){return r.json();})
+    .then(function(data){
+      if(data.success&&data.modelos&&data.modelos.length>0){
+        for(var i=0;i<data.modelos.length;i++){
+          if(data.modelos[i].veiculo_id==s1.veiculo_id||data.modelos[i].veiculo_nome===s1.veiculo_nome){
+            document.getElementById('review-valor-semanal').textContent = 'R$ '+Number(data.modelos[i].valor_semanal).toLocaleString('pt-BR',{minimumFractionDigits:2})+' /sem';
+            break;
+          }
+        }
+      }
+    }).catch(function(){});
+  }
+  var cnhNome = document.getElementById('cnh-nome'); document.getElementById('review-nome').textContent = s2.nome || document.getElementById('inputNome').value || (cnhNome ? cnhNome.textContent : '') || '—';
+  var cnhCpf = document.getElementById('cnh-cpf'); document.getElementById('review-cpf').textContent = s2.cpf || document.getElementById('inputCpf').value || (cnhCpf ? cnhCpf.textContent : '') || '—';
+  document.getElementById('review-email').textContent = s2.email || document.getElementById('inputEmail').value || '—';
+  document.getElementById('review-whatsapp').textContent = s2.whatsapp || document.getElementById('inputWhatsApp').value || '—';
+  var ec = s2.estado_civil||''; var ecL = {solteiro:'Solteiro(a)',casado:'Casado(a)',divorciado:'Divorciado(a)',viuvo:'Viúvo(a)',uniao_estável:'União Estável'};
+  document.getElementById('review-estado-civil').textContent = ecL[ec] || ec || '—';
+  document.getElementById('review-cod-indicacao').textContent = s2.codigo_indicacao || '—';
+  // Docs
+  document.getElementById('review-cnh').textContent = (s3.cnhEnviada||false) ? '✅ Enviada' : '⚠️ Não enviada';
+  document.getElementById('review-residencia').textContent = (s3.residenciaEnviada||false) ? '✅ Enviada' : '⚠️ Não enviada';
+  document.getElementById('review-uber').textContent = (s3.uberEnviado||false) ? '✅ Enviado' : '⚠️ Não enviado';
+  document.getElementById('review-serasa').textContent = (s3.serasaEnviada||false) ? '✅ Enviada' : '⚠️ Não enviada';
+  // Garantia
+  document.getElementById('review-garantia-doc-tipo').textContent = garR;
+  var fiadorNomeEl = document.getElementById('fiadorNome'); var avalistaNomeEl = document.getElementById('avalistaNome'); var gNome = s1.garantia==='fiador' ? (fiadorNomeEl ? fiadorNomeEl.value : '')||'—' : s1.garantia==='avalista' ? (avalistaNomeEl ? avalistaNomeEl.value : '')||'—' : '—';
+  var fiadorCpfEl = document.getElementById('fiadorCpf'); var avalistaCpfEl = document.getElementById('avalistaCpf'); var gCpf = s1.garantia==='fiador' ? (fiadorCpfEl ? fiadorCpfEl.value : '')||'—' : s1.garantia==='avalista' ? (avalistaCpfEl ? avalistaCpfEl.value : '')||'—' : '—';
+  document.getElementById('review-garantia-nome').textContent = gNome;
+  document.getElementById('review-garantia-cpf').textContent = gCpf;
+  document.getElementById('review-garantia-doc-id').textContent = (s4['fiador-doc']||s4['avalista-doc']) ? '✅ Enviado' : '⚠️ Não enviado';
+  document.getElementById('review-garantia-doc-extra').textContent = (s4['fiador-extra']||s4['avalista-serasa']) ? '✅ Enviado' : '⚠️ Não enviado';
+}
+
+// ==================== UTILS ====================
+function setHidden(name, value) {
+  var form = document.getElementById('wizardForm');
+  var el = document.getElementById('hidden-' + name);
+  if (!el) { el = document.createElement('input'); el.type = 'hidden'; el.name = name; el.id = 'hidden-'+name; form.appendChild(el); }
+  el.value = value || '';
+}
+
+// ==================== MÁSCARA WHATSAPP ====================
+function aplicarMascaraWhatsapp(input) {
+  var v = input.value.replace(/\D/g,'');
+  if(v.length <= 2) { input.value = v; return; }
+  if(v.length <= 7) { input.value = '('+v.substring(0,2)+') '+v.substring(2); return; }
+  input.value = '('+v.substring(0,2)+') '+v.substring(2,7)+'-'+v.substring(7,11);
+}
+
+function aplicarMascaraCpf(input) {
+  var v = input.value.replace(/\D/g,'');
+  if(v.length <= 3) { input.value = v; return; }
+  if(v.length <= 6) { input.value = v.substring(0,3)+'.'+v.substring(3); return; }
+  if(v.length <= 9) { input.value = v.substring(0,3)+'.'+v.substring(3,6)+'.'+v.substring(6); return; }
+  input.value = v.substring(0,3)+'.'+v.substring(3,6)+'.'+v.substring(6,9)+'-'+v.substring(9,11);
+}
+
+// Event listeners máscaras
+document.addEventListener('DOMContentLoaded', function() {
+  // WhatsApp máscara
+  var whatsappInput = document.getElementById('inputWhatsapp');
+  if(whatsappInput) {
+    whatsappInput.addEventListener('input', function(){ aplicarMascaraWhatsapp(this); });
+    whatsappInput.addEventListener('blur', function(){ aplicarMascaraWhatsapp(this); });
+  }
+  // CPF máscaras em todos os campos CPF
+  ['inputCpf','fiadorCpf','avalistaCpf'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if(el) {
+      el.addEventListener('input', function(){ aplicarMascaraCpf(this); });
+      el.addEventListener('blur', function(){ aplicarMascaraCpf(this); });
+    }
+  });
+  // Estado civil → certidão casamento
+  var ec = document.getElementById('inputEstadoCivil');
+  if(ec) {
+    ec.addEventListener('change', function(){
+      var box = document.getElementById('casamento-section');
+      box.style.display = (this.value==='casado'||this.value==='uniao_estavel') ? 'block' : 'none';
+    });
+  }
+});
+
+// ==================== INIT ====================
+// Carregar veículos
+function selecionarVeiculoUnificado(id, nome, placa, valorSem, el) {
+  // data attributes version
+  var cardNome = el.getAttribute('data-nome') || nome || '';
+  var cardPlaca = el.getAttribute('data-placa') || placa || '';
+  var cardValor = parseFloat(el.getAttribute('data-valor') || valorSem) || 0;
+  document.querySelectorAll('.veiculo-card-unified').forEach(function(c){ c.classList.remove('selected'); });
+  el.classList.add('selected');
+  selectedVeiculo = { id:id, nome:cardNome, placa:cardPlaca, valor_semanal:cardValor };
+  document.getElementById('formVeiculoId').value = id;
+  document.getElementById('modalidade-section').style.display = 'block';
+  selectedModalidade = null;
+  selectedGarantia = null;
+  document.querySelectorAll('.contract-modalidade').forEach(function(c){ c.classList.remove('selected'); });
+  document.querySelectorAll('.contract-garantia').forEach(function(c){ c.classList.remove('selected'); });
+  document.getElementById('garantia-section').style.display = 'none';
+  document.getElementById('selection-summary').style.display = 'none';
+  document.getElementById('btn-step1-next').disabled = true;
+  // Pré-selecionar modalidade veio da URL
+  <% if (veiculo) { %>
+  // Se veio veiculo da URL, mostrar modalidade e garantia
+  document.getElementById('modalidade-section').style.display = 'block';
+  <% } %>
+}
+
+// Show/hide garantia fields on step 4 when entering
+var origGoToStep = goToStep;
+goToStep = function(n) {
+  origGoToStep(n);
+  if(n === 4) {
+    var gar = selectedGarantia || contratoGarantia;
+    document.getElementById('fiador-fields').style.display = gar==='fiador' ? 'block' : 'none';
+    document.getElementById('avalista-fields').style.display = gar==='avalista' ? 'block' : 'none';
+    document.getElementById('sem-garantia-fields').style.display = gar==='sem_garantia' ? 'block' : 'none';
+    var desc = document.getElementById('garantee-tipo-desc');
+    var label = document.getElementById('garantee-tipo-label');
+    if(gar==='fiador'){label.textContent='🤝 Com Fiador';desc.textContent='Upload do PDF da identidade + documento adicional (imóvel).';}
+    else if(gar==='avalista'){label.textContent='📋 Com Avalista';desc.textContent='Upload do PDF da identidade + print_score Serasa.';}
+    else if(gar==='sem_garantia'){label.textContent='🔓 Sem Garantia';desc.textContent='Caução de 6 semanas + parcelas de R$200/semana.';}
+  }
+};
+
+// ==================== CARREGAR VEÍCULOS ====================
+function carregarVeiculos() {
+  var container = document.getElementById('veiculo-grid-container');
+  if(!container) return;
+  var preselectId = preselectVeiculoId;
+  var preselectMod = preselectModalidade;
+  var preselectGar = preselectGarantia;
+  fetch('/api/veiculos-disponiveis', { credentials:'include' })
+  .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+  .then(function(data){
+    if(data.success&&data.veiculos&&data.veiculos.length>0){
+      var html='<div class="veiculo-grid-cards">';
+      data.veiculos.forEach(function(v){
+        var isSelected=(preselectId&&v.id==preselectId)?' selected':'';
+        var vNome=(v.marca?v.marca+' ':'')+v.modelo;
+        html+='<div class="veiculo-card-unified'+isSelected+'" data-id="'+v.id+'" data-nome="'+vNome.replace(/"/g,'&quot;')+'" data-placa="'+(v.placa||'')+'" data-valor="'+(v.valor_semanal||0)+'" onclick="selecionarVeiculoUnificado('+v.id+',this)">';
+        if(v.foto_url){
+          html+='<div class="veiculo-card-photo"><img src="'+v.foto_url+'" alt="'+v.modelo+'" loading="lazy"></div>';
+        } else {
+          html+='<div class="veiculo-card-photo veiculo-card-placeholder"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M7 17h10"/></svg></div>';
+        }
+        html+='<div class="veiculo-card-info">';
+        html+='<div class="veiculo-card-name">'+vNome+'</div>';
+        if(v.placa) html+='<div class="veiculo-card-plate">'+v.placa+'</div>';
+        if(v.valor_semanal&&v.valor_semanal>0) html+='<div class="veiculo-card-price">R$ '+parseFloat(v.valor_semanal).toLocaleString('pt-BR',{minimumFractionDigits:2})+'<small>/sem</small></div>';
+        html+='</div>';
+        html+='<div class="veiculo-card-check'+(isSelected?' checked':'')+'">✓</div>';
+        html+='</div>';
+      });
+      html+='</div>';
+      container.innerHTML=html;
+      if(preselectId){
+        var vSel=data.veiculos.find(function(v){return v.id==preselectId;});
+        if(vSel){
+          selectedVeiculo={id:vSel.id,nome:(vSel.marca?vSel.marca+' ':'')+vSel.modelo,placa:vSel.placa||'',valor_semanal:vSel.valor_semanal};
+          document.getElementById('formVeiculoId').value=vSel.id;
+          // Destacar card do veiculo pré-selecionado
+          var cardEl = document.querySelector('.veiculo-card-unified[data-id="'+preselectId+'"]');
+          if(cardEl){
+            cardEl.classList.add('selected');
+          }
+          document.getElementById('modalidade-section').style.display='block';
+          // Seleciona modalidade visualmente
+          if(preselectMod){
+            var modEls = document.querySelectorAll('.contract-modalidade');
+            modEls.forEach(function(el){
+              if(el.querySelector('input').value===preselectMod){
+                selectModalidade(preselectMod, el);
+                // Se também tem garantia, seleciona após pequeno delay
+                if(preselectGar){
+                  setTimeout(function(){
+                    var garEls = document.querySelectorAll('.contract-garantia');
+                    garEls.forEach(function(g){
+                      if(g.querySelector('input').value===preselectGar){
+                        selectGarantia(preselectGar, g);
+                      }
+                    });
+                  }, 150);
+                }
+              }
+            });
+          }
+        }
+      }
+    } else {
+      container.innerHTML='<p style="color:var(--text-muted);text-align:center;padding:20px;">Nenhum veículo disponível no momento.</p>';
+    }
+  }).catch(function(err){
+    console.error('Erro carregarVeiculos:', err);
+    container.innerHTML='<p style="color:var(--danger);text-align:center;padding:20px;">Erro ao carregar veículos: '+(err.message||err)+'</p>';
+  });
+}
+
+// Init
+carregarVeiculos();
+
+// Form submit — enviar via FormData AJAX para incluir arquivos do garante
+document.getElementById('wizardForm').addEventListener('submit', function(e){
+  e.preventDefault(); // Sempre prevenir submit normal
+  // Validação completa de todas as etapas
+  var s1 = stepData[1]||{}, s2 = stepData[2]||{}, s3 = stepData[3]||{}, s4 = stepData[4]||{};
+  if (!s1.veiculo_id) { alert('⚠️ Selecione um veículo.'); goToStep(1); return; }
+  if (!s1.modalidade) { alert('⚠️ Selecione uma modalidade.'); goToStep(1); return; }
+  if (!s1.garantia) { alert('⚠️ Selecione o tipo de garantia.'); goToStep(1); return; }
+  var nome=document.getElementById('inputNome').value.trim();
+  var cpf=document.getElementById('inputCpf').value.trim();
+  var email=document.getElementById('inputEmail').value.trim();
+  var whatsapp=document.getElementById('inputWhatsApp').value.trim();
+  if(!nome||!cpf||!email||!whatsapp){alert('⚠️ Preencha todos os campos obrigatórios.');goToStep(2);return;}
+  if (!s3.cnhEnviada) { alert('⚠️ Envie a CNH para prosseguir.'); goToStep(3); return; }
+  if (!s3.serasaEnviada) { alert('⚠️ Envie o Print Serasa para prosseguir.'); goToStep(3); return; }
+  if (!s3.uberEnviado) { alert('⚠️ Envie o Print Uber para prosseguir.'); goToStep(3); return; }
+  if ((s1.garantia==='fiador'||s1.garantia==='avalista') && !s4['fiador-doc'] && !s4['avalista-doc']) { alert('⚠️ Envie o documento do ' + s1.garantia + '.'); goToStep(4); return; }
+  // Preencher hidden inputs da garantia
+  var garTipo = selectedGarantia || document.getElementById('garantiaTipoFinal').value;
+  if(garTipo==='fiador'){
+    document.getElementById('hiddenFiadorNome').value = document.getElementById('fiadorNome').value.trim();
+    document.getElementById('hiddenFiadorCpf').value = document.getElementById('fiadorCpf').value.trim();
+    document.getElementById('hiddenFiadorRg').value = document.getElementById('fiadorRg').value.trim();
+    document.getElementById('garantiaNomeFinal').value = document.getElementById('fiadorNome').value.trim();
+  } else if(garTipo==='avalista'){
+    document.getElementById('hiddenAvalistaNome').value = document.getElementById('avalistaNome').value.trim();
+    document.getElementById('hiddenAvalistaCpf').value = document.getElementById('avalistaCpf').value.trim();
+    document.getElementById('hiddenAvalistaRg').value = document.getElementById('avalistaRg').value.trim();
+    document.getElementById('garantiaNomeFinal').value = document.getElementById('avalistaNome').value.trim();
+  }
+  // Montar FormData com todos os campos + arquivos do garante
+  var form = document.getElementById('wizardForm');
+  var fd = new FormData(form);
+  // Anexar arquivos do garante
+  for(var type in garanteFiles){
+    if(garanteFiles[type]){
+      fd.append('garante_' + type.replace(/-/g,'_') + '_file', garanteFiles[type]);
+    }
+  }
+  // Enviar via fetch AJAX
+  fetch('/leads/criar', { method:'POST', body:fd, credentials:'include' })
+  .then(function(r){
+    if(r.redirected || r.url.indexOf('admin') > -1){
+      window.location.href = r.url;
+      return;
+    }
+    return r.text();
+  })
+  .then(function(html){
+    if(html && html.indexOf('sucesso') > -1){
+      document.body.innerHTML = html;
+    } else if(html && html.indexOf('Erro') > -1){
+      alert('Erro ao enviar. Verifique os dados e tente novamente.');
+    }
+  })
+  .catch(function(err){
+    console.error('Erro submit:', err);
+    alert('Erro de conexão. Verifique o tamanho dos arquivos (máx 1MB por arquivo) e tente novamente.');
+  });
+});
+</script>
+
+<% if (typeof isAdmin !== 'undefined' && isAdmin) { %>
+<%- include('../partials/admin-layout-close') %>
+<% } else { %>
+<%- include('../partials/public-layout-close') %>
+<% } %>

@@ -1,0 +1,386 @@
+<%- include('../partials/admin-layout', {
+  title: veiculo ? 'Editar Veículo' : 'Novo Veículo',
+  extra_css: '/css/admin-vehicles.css?v=3'
+}) %>
+
+<div class="table-container veiculo-form-container">
+  <div class="table-header veiculo-form-header">
+    <h2 class="veiculo-form-title"><%= veiculo ? 'Editar Veículo' : 'Novo Veículo' %></h2>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert-error veiculo-form-error"><%= error %></div>
+  <% } %>
+
+  <form method="POST" action="<%= veiculo ? '/admin/veiculos/' + veiculo.id + '/editar' : '/admin/veiculos/novo' %>" class="veiculo-form-body">
+
+    <!-- Upload CRLV -->
+    <%- include('../partials/upload-component', { entityType: 'veiculo', entityId: veiculo ? veiculo.id : null }) %>
+
+    <!-- Fotos do Veículo -->
+    <div class="form-section-title">Fotos do Veículo</div>
+    <div class="veiculo-fotos-zone" id="veiculo-fotos-zone">
+      <div class="fotos-upload-area" id="fotos-upload-area" onclick="document.getElementById('fotos-input').click()">
+        <div class="fotos-upload-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </div>
+        <div class="fotos-upload-text">
+          <strong class="fotos-upload-title">Adicionar fotos do veículo</strong>
+          <small class="fotos-upload-hint">Arraste as imagens ou clique para selecionar (até 10 fotos)</small>
+          <small class="fotos-upload-formats">Formatos: JPG, PNG, WEBP, HEIC — Máx. 5MB cada</small>
+        </div>
+        <input type="file" id="fotos-input" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif" class="hidden-input" onchange="handleFotosInputChange(this)">
+      </div>
+      <div class="fotos-preview-grid" id="fotos-preview-grid"></div>
+      <div class="fotos-loading" id="fotos-loading">
+        <span class="badge badge-info">Enviando fotos...</span>
+      </div>
+    </div>
+
+    <!-- Identificação -->
+    <div class="form-section-title">Identificação do Veículo</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Marca <span class="required">*</span></label>
+        <select name="marca" required>
+          <option value="">— Selecione —</option>
+          <% ['BYD','Chevrolet','Fiat','Volkswagen','Toyota','Honda','Hyundai','Renault','Nissan','Ford','BMW','Mercedes-Benz','Audi','Peugeot','Citroën','Mitsubishi','Kia','Jeep','Land Rover','Volvo','Outro'].forEach(m => { %>
+            <option value="<%= m %>" <%= veiculo && veiculo.marca === m ? 'selected' : '' %>><%= m %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="form-group"><label>Modelo <span class="required">*</span></label><input type="text" name="modelo" required value="<%= veiculo ? veiculo.modelo : '' %>" placeholder="Ex: Tracker 1.0 Turbo"></div>
+      <div class="form-group"><label>Ano</label><input type="text" name="ano" value="<%= veiculo ? veiculo.ano : '' %>" placeholder="Ex: 2024"></div>
+      <div class="form-group"><label>Placa <span class="required">*</span></label><input type="text" name="placa" required value="<%= veiculo ? veiculo.placa : '' %>" placeholder="Ex: ABC1D23" class="text-uppercase"></div>
+      <div class="form-group"><label>Cor</label><input type="text" name="cor" value="<%= veiculo ? veiculo.cor : '' %>" placeholder="Ex: Branco"></div>
+      <div class="form-group"><label>Chassi</label><input type="text" name="chassi" value="<%= veiculo ? veiculo.chassi : '' %>" placeholder="Ex: 9BGEN76B0MB104922" class="text-uppercase"></div>
+      <div class="form-group"><label>RENAVAM</label><input type="text" name="renavam" value="<%= veiculo ? veiculo.renavam : '' %>" placeholder="Ex: 12345678901"></div>
+      <div class="form-group"><label>Valor FIPE (R$)</label><input type="number" step="0.01" name="valor_fipe" value="<%= veiculo ? veiculo.valor_fipe : '' %>" placeholder="Ex: 120000.00"></div>
+      <div class="form-group"><label>Valor Semanal (R$)</label><input type="number" step="0.01" name="valor_semanal" value="<%= veiculo ? veiculo.valor_semanal : '' %>" placeholder="Ex: 1190.00"><small class="text-muted">Valor padrão de locação semanal do veículo</small></div>
+    </div>
+
+    <!-- Especificações Técnicas -->
+    <div class="form-section-title">Especificações Técnicas</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Categoria do Veículo</label><select name="categoria_veiculo"><option value="" <%= !veiculo || !veiculo.categoria_veiculo ? 'selected' : '' %>>— Selecione —</option><option value="hatch" <%= veiculo && veiculo.categoria_veiculo === 'hatch' ? 'selected' : '' %>>Hatch</option><option value="sedan" <%= veiculo && veiculo.categoria_veiculo === 'sedan' ? 'selected' : '' %>>Sedan</option><option value="suv" <%= veiculo && veiculo.categoria_veiculo === 'suv' ? 'selected' : '' %>>SUV</option></select></div>
+      <div class="form-group"><label>Motorização</label><input type="text" name="motorizacao" value="<%= veiculo ? veiculo.motorizacao : '' %>" placeholder="Ex: 1.0 Turbo, 2.0, Elétrico"></div>
+      <div class="form-group"><label>Cavalos (cv)</label><input type="text" name="cavalos" value="<%= veiculo ? veiculo.cavalos : '' %>" placeholder="Ex: 116 cv"></div>
+      <div class="form-group"><label>Torque (kgfm)</label><input type="text" name="torque" value="<%= veiculo ? veiculo.torque : '' %>" placeholder="Ex: 20.4 kgfm"></div>
+      <div class="form-group"><label>Câmbio</label><select name="cambio"><option value="" <%= !veiculo || !veiculo.cambio ? 'selected' : '' %>>— Selecione —</option><option value="manual" <%= veiculo && veiculo.cambio === 'manual' ? 'selected' : '' %>>Manual</option><option value="automatico" <%= veiculo && veiculo.cambio === 'automatico' ? 'selected' : '' %>>Automático</option></select></div>
+      <div class="form-group"><label>Porta Malas (L)</label><input type="text" name="porta_malas" value="<%= veiculo ? veiculo.porta_malas : '' %>" placeholder="Ex: 390 L"></div>
+    </div>
+
+    <!-- Elétrico -->
+    <div class="form-section-title">Elétrico (se aplicável)</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Bateria (kWh)</label><input type="text" name="bateria" value="<%= veiculo ? veiculo.bateria : '' %>" placeholder="Ex: 60.4 kWh"></div>
+      <div class="form-group"><label>Autonomia (km)</label><input type="text" name="autonomia" value="<%= veiculo ? veiculo.autonomia : '' %>" placeholder="Ex: 400 km"></div>
+    </div>
+
+    <!-- Categorias Uber -->
+    <div class="form-section-title">Categorias na Uber</div>
+    <div class="form-grid">
+      <div class="form-group full-width"><label>Categorias disponíveis</label>
+        <div class="checkbox-group">
+          <% const uberCats = ['UberX', 'UberComfort', 'UberBlack']; const selectedCats = veiculo && veiculo.categorias_uber ? veiculo.categorias_uber.split(',').map(s => s.trim()) : []; %>
+          <% uberCats.forEach(cat => { %><label><input type="checkbox" name="categorias_uber" value="<%= cat %>" <%= selectedCats.includes(cat) ? 'checked' : '' %>><%= cat %></label><% }) %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status -->
+    <div class="form-section-title">Status</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Status do Veículo</label><select name="estado"><option value="disponivel" <%= veiculo && veiculo.estado === 'disponivel' ? 'selected' : '' %>>Disponível</option><option value="locado" <%= veiculo && veiculo.estado === 'locado' ? 'selected' : '' %>>Locado</option><option value="manutencao" <%= veiculo && veiculo.estado === 'manutencao' ? 'selected' : '' %>>Em Manutenção</option><option value="bloqueado" <%= veiculo && veiculo.estado === 'bloqueado' ? 'selected' : '' %>>Bloqueado</option><option value="sinistrado" <%= veiculo && veiculo.estado === 'sinistrado' ? 'selected' : '' %>>Sinistrado</option><option value="reservado" <%= veiculo && veiculo.estado === 'reservado' ? 'selected' : '' %>>Reservado</option></select></div>
+      <div class="form-group"><label>Motorista Atual</label><select name="motorista_atual_id"><option value="">— Nenhum —</option><% clientes.forEach(c => { %><option value="<%= c.id %>" <%= veiculo && veiculo.motorista_atual_id == c.id ? 'selected' : '' %>><%= c.nome %></option><% }) %></select></div>
+    </div>
+
+    <!-- Seguro -->
+    <div class="form-section-title">Seguro</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Seguradora</label><input type="text" name="seguradora" value="<%= veiculo ? veiculo.seguradora : '' %>" placeholder="Ex: Porto Seguro"></div>
+      <div class="form-group"><label>Valor do Seguro (R$)</label><input type="number" step="0.01" name="valor_seguro" value="<%= veiculo ? veiculo.valor_seguro : '' %>" placeholder="Ex: 3500.00"></div>
+      <div class="form-group"><label>Status do Seguro</label><select name="status_seguro"><option value="pago" <%= veiculo && veiculo.status_seguro === 'pago' ? 'selected' : '' %>>Pago</option><option value="pendente" <%= veiculo && veiculo.status_seguro === 'pendente' ? 'selected' : '' %>>Pendente</option><option value="vencido" <%= veiculo && veiculo.status_seguro === 'vencido' ? 'selected' : '' %>>Vencido</option></select></div>
+    </div>
+
+    <!-- Licenciamento -->
+    <div class="form-section-title">Licenciamento</div>
+    <div class="form-grid">
+      <div class="form-group"><label>Licenciamento</label><input type="text" name="licenciamento" value="<%= veiculo ? veiculo.licenciamento : '' %>" placeholder="Ex: CRV-2024"></div>
+      <div class="form-group"><label>Vencimento do Licenciamento</label><input type="date" name="vencimento_licenciamento" value="<%= veiculo && veiculo.vencimento_licenciamento ? (typeof veiculo.vencimento_licenciamento === 'string' ? veiculo.vencimento_licenciamento : veiculo.vencimento_licenciamento.toISOString().split('T')[0]) : '' %>"></div>
+    </div>
+
+    <!-- Manutenção / KM -->
+    <div class="form-section-title">Manutenção e Quilometragem</div>
+    <div class="form-grid">
+      <div class="form-group"><label>KM Atual</label><input type="number" name="km_rodado" value="<%= veiculo ? veiculo.km_rodado : '' %>" placeholder="Ex: 15000"></div>
+      <div class="form-group"><label>Última Revisão</label><input type="date" name="ultima_revisao" value="<%= veiculo && veiculo.ultima_revisao ? (typeof veiculo.ultima_revisao === 'string' ? veiculo.ultima_revisao : veiculo.ultima_revisao.toISOString().split('T')[0]) : '' %>"></div>
+      <div class="form-group"><label>KM Última Troca de Óleo</label><input type="number" name="km_ultima_troca_oleo" value="<%= veiculo ? veiculo.km_ultima_troca_oleo : '' %>" placeholder="Ex: 10000"></div>
+      <div class="form-group"><label>KM Última Troca de Pneus</label><input type="number" name="km_ultima_troca_pneus" value="<%= veiculo ? veiculo.km_ultima_troca_pneus : '' %>" placeholder="Ex: 8000"></div>
+    </div>
+
+    <!-- Modelos de Contrato por Categoria -->
+    <div class="form-section-title">📄 Modelos de Contrato por Categoria</div>
+    <p class="text-muted text-sm mb-4">Selecione as categorias de contrato disponíveis para este veículo. Os valores serão pré-preenchidos com base na tabela de precificação padrão, mas você pode editá-los conforme necessário.</p>
+
+    <% const contratoCats = veiculo && veiculo.contrato_categorias ? veiculo.contrato_categorias : []; %>
+
+    <!-- Categoria 1: Locação Padrão -->
+    <div class="contract-category-block" id="block-locacao_padrao">
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label class="checkbox-label contract-category-toggle">
+            <input type="checkbox" name="contrato_categorias" value="locacao_padrao" id="toggle-locacao_padrao" <%= contratoCats.includes('locacao_padrao') ? 'checked' : '' %> onchange="toggleContractCategory('locacao_padrao')">
+            <span>🏠 <strong>Locação Padrão</strong></span>
+          </label>
+        </div>
+      </div>
+      <div class="contract-category-fields" id="fields-locacao_padrao" style="display:<%= contratoCats.includes('locacao_padrao') ? 'block' : 'none' %>;">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Modelo de Contrato (Template HTML)</label>
+            <select name="contrato_padrao_modelo_id" id="contratoPadraoModeloId" onchange="loadModeloContent('padrao', this.value)">
+              <option value="">Nenhum (sem template)</option>
+              <% modelos.forEach(m => { %>
+                <option value="<%= m.id %>" <%= veiculo && veiculo.contrato_padrao_modelo_id == m.id ? 'selected' : '' %>><%= m.nome %><%= m.padrao ? ' ★ Padrão' : '' %></option>
+              <% }) %>
+            </select>
+            <small class="text-muted">Template HTML usado para gerar contratos desta categoria</small>
+          </div>
+          <div class="form-group">
+            <label>Valor Semanal (R$) — <small>todas as garantias</small></label>
+            <input type="number" step="0.01" name="contrato_padrao_valor_semanal" id="contratoPadraoValorSemanal" value="<%= veiculo ? veiculo.contrato_padrao_valor_semanal : '' %>" placeholder="Ex: 1190.00">
+          </div>
+        </div>
+        <div class="form-subheader">Valores por Garantia (pré-preenchidos da tabela padrão)</div>
+        <div class="form-grid">
+          <div class="form-group"><label>🤝 Caução Inicial (Fiador)</label><input type="number" step="0.01" name="contrato_padrao_caucao_inicial" id="contratoPadraoCaucaoInicial" value="<%= veiculo ? veiculo.contrato_padrao_caucao_inicial : '' %>" placeholder="Ex: 2400.00"></div>
+          <div class="form-group"><label>📋 Parcelas Avalista (qtd × R$)</label>
+            <div class="input-group">
+              <input type="number" name="contrato_padrao_parcelas_qtd" id="contratoPadraoParcelasQtd" value="<%= veiculo ? veiculo.contrato_padrao_parcelas_qtd || 0 : 0 %>" placeholder="Qtd" min="0" style="max-width:80px;">
+              <span class="input-group-text">× R$</span>
+              <input type="number" step="0.01" name="contrato_padrao_parcelas_valor" id="contratoPadraoParcelasValor" value="<%= veiculo ? veiculo.contrato_padrao_parcelas_valor || 0 : 0 %>" placeholder="0.00">
+            </div>
+          </div>
+          <div class="form-group"><label>📋 Caução Total (Avalista)</label><input type="number" step="0.01" name="contrato_padrao_caucao_total" id="contratoPadraoCaucaoTotal" value="<%= veiculo ? veiculo.contrato_padrao_caucao_total : '' %>" placeholder="Ex: 4800.00"></div>
+          <div class="form-group"><label>🔓 Caução Total (Sem Garantia)</label><input type="number" step="0.01" name="contrato_padrao_caucao_total_sg" id="contratoPadraoCaucaoTotalSG" value="" placeholder="Preenchido automaticamente"></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <button type="button" class="btn btn-sm btn-outline" onclick="fillContractValues('padrao')">📋 Preencher valores da tabela padrão</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Categoria 2: Locação + Compra -->
+    <div class="contract-category-block" id="block-locacao_compra">
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label class="checkbox-label contract-category-toggle">
+            <input type="checkbox" name="contrato_categorias" value="locacao_compra" id="toggle-locacao_compra" <%= contratoCats.includes('locacao_compra') ? 'checked' : '' %> onchange="toggleContractCategory('locacao_compra')">
+            <span>🔑 <strong>Locação + Compra</strong></span>
+          </label>
+        </div>
+      </div>
+      <div class="contract-category-fields" id="fields-locacao_compra" style="display:<%= contratoCats.includes('locacao_compra') ? 'block' : 'none' %>;">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Modelo de Contrato (Template HTML)</label>
+            <select name="contrato_compra_modelo_id" id="contratoCompraModeloId" onchange="loadModeloContent('compra', this.value)">
+              <option value="">Nenhum (sem template)</option>
+              <% modelos.forEach(m => { %>
+                <option value="<%= m.id %>" <%= veiculo && veiculo.contrato_compra_modelo_id == m.id ? 'selected' : '' %>><%= m.nome %><%= m.padrao ? ' ★ Padrão' : '' %></option>
+              <% }) %>
+            </select>
+            <small class="text-muted">Template HTML usado para gerar contratos desta categoria</small>
+          </div>
+          <div class="form-group">
+            <label>Valor Semanal (R$) — <small>todas as garantias</small></label>
+            <input type="number" step="0.01" name="contrato_compra_valor_semanal" id="contratoCompraValorSemanal" value="<%= veiculo ? veiculo.contrato_compra_valor_semanal : '' %>" placeholder="Ex: 1290.00">
+          </div>
+        </div>
+        <div class="form-subheader">Valores por Garantia (pré-preenchidos da tabela padrão)</div>
+        <div class="form-grid">
+          <div class="form-group"><label>🤝 Caução Inicial (Fiador)</label><input type="number" step="0.01" name="contrato_compra_caucao_inicial" id="contratoCompraCaucaoInicial" value="<%= veiculo ? veiculo.contrato_compra_caucao_inicial : '' %>" placeholder="Ex: 2600.00"></div>
+          <div class="form-group"><label>📋 Parcelas Avalista (qtd × R$)</label>
+            <div class="input-group">
+              <input type="number" name="contrato_compra_parcelas_qtd" id="contratoCompraParcelasQtd" value="<%= veiculo ? veiculo.contrato_compra_parcelas_qtd || 0 : 0 %>" placeholder="Qtd" min="0" style="max-width:80px;">
+              <span class="input-group-text">× R$</span>
+              <input type="number" step="0.01" name="contrato_compra_parcelas_valor" id="contratoCompraParcelasValor" value="<%= veiculo ? veiculo.contrato_compra_parcelas_valor || 0 : 0 %>" placeholder="0.00">
+            </div>
+          </div>
+          <div class="form-group"><label>📋 Caução Total (Avalista)</label><input type="number" step="0.01" name="contrato_compra_caucao_total" id="contratoCompraCaucaoTotal" value="<%= veiculo ? veiculo.contrato_compra_caucao_total : '' %>" placeholder="Ex: 5200.00"></div>
+          <div class="form-group"><label>🔓 Caução Total (Sem Garantia)</label><input type="number" step="0.01" name="contrato_compra_caucao_total_sg" id="contratoCompraCaucaoTotalSG" value="" placeholder="Preenchido automaticamente"></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <button type="button" class="btn btn-sm btn-outline" onclick="fillContractValues('compra')">📋 Preencher valores da tabela padrão</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Observações -->
+    <div class="form-section-title">Observações Internas</div>
+    <div class="form-grid">
+      <div class="form-group full-width"><label>Observações</label><textarea name="observacoes_internas" rows="3" placeholder="Notas internas sobre o veículo..."><%= veiculo ? veiculo.observacoes_internas : '' %></textarea></div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        <%= veiculo ? 'Salvar Alterações' : 'Cadastrar Veículo' %>
+      </button>
+      <a href="/admin/veiculos" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+<script>
+// ===== FUNÇÕES DE CONTRATO POR CATEGORIA =====
+var contractDefaultValues = {};
+
+async function loadContractDefaultValues() {
+  try {
+    var resp = await fetch('/admin/api/contratos/categorias');
+    var data = await resp.json();
+    if (data.success && data.modelos) {
+      data.modelos.forEach(function(m) {
+        var key = m.categoria;
+        if (!contractDefaultValues[key]) contractDefaultValues[key] = {};
+        contractDefaultValues[key][m.garantia] = m;
+      });
+    }
+  } catch(e) { console.error('Erro ao carregar valores padrão:', e); }
+}
+
+function toggleContractCategory(cat) {
+  var toggle = document.getElementById('toggle-' + cat);
+  var fields = document.getElementById('fields-' + cat);
+  var block = document.getElementById('block-' + cat);
+  if (toggle.checked) {
+    fields.style.display = 'block';
+    block.classList.add('active');
+  } else {
+    fields.style.display = 'none';
+    block.classList.remove('active');
+  }
+}
+
+function fillContractValues(tipo) {
+  var cat = tipo === 'padrao' ? 'locacao_padrao' : 'locacao_compra';
+  var prefix = tipo === 'padrao' ? 'contratoPadrao' : 'contratoCompra';
+  var dados = contractDefaultValues[cat];
+  if (!dados) {
+    alert('Valores padrão não carregados. Tente novamente.');
+    return;
+  }
+  // Fiador
+  if (dados['fiador']) {
+    var f = dados['fiador'];
+    document.getElementById(prefix + 'CaucaoInicial').value = parseFloat(f.caucao_inicial).toFixed(2);
+    document.getElementById(prefix + 'ValorSemanal').value = parseFloat(f.valor_semanal).toFixed(2);
+  }
+  // Avalista
+  if (dados['avalista']) {
+    var a = dados['avalista'];
+    document.getElementById(prefix + 'ParcelasQtd').value = a.parcelas_quantidade;
+    document.getElementById(prefix + 'ParcelasValor').value = parseFloat(a.parcelas_valor).toFixed(2);
+    document.getElementById(prefix + 'CaucaoTotal').value = parseFloat(a.caucao_total).toFixed(2);
+  }
+  // Sem Garantia
+  if (dados['sem_garantia']) {
+    var sg = dados['sem_garantia'];
+    document.getElementById(prefix + 'CaucaoTotalSG').value = parseFloat(sg.caucao_total).toFixed(2);
+  }
+}
+
+function loadModeloContent(tipo, modeloId) {
+  if (!modeloId) return;
+  // Buscar conteúdo do modelo via API se necessário
+  console.log('Modelo selecionado:', tipo, modeloId);
+}
+
+// Carregar valores padrão ao iniciar
+loadContractDefaultValues();
+
+(function() {
+  var veiculoId = '<%= veiculo ? veiculo.id : '' %>';
+  var fotosGrid = document.getElementById('fotos-preview-grid');
+  var fotosInput = document.getElementById('fotos-input');
+  var uploadArea = document.getElementById('fotos-upload-area');
+  var loading = document.getElementById('fotos-loading');
+  if (!uploadArea || !fotosInput) return;
+  uploadArea.addEventListener('dragover', function(e) { e.preventDefault(); this.classList.add('fotos-dragover'); });
+  uploadArea.addEventListener('dragleave', function(e) { e.preventDefault(); this.classList.remove('fotos-dragover'); });
+  uploadArea.addEventListener('drop', function(e) { e.preventDefault(); this.classList.remove('fotos-dragover'); if (e.dataTransfer.files.length > 0) handleFotosFiles(e.dataTransfer.files); });
+  window.handleFotosInputChange = function(input) { if (input.files && input.files.length > 0) { handleFotosFiles(input.files); input.value = ''; } };
+  function handleFotosFiles(files) {
+    if (!veiculoId) { alert('Salve o veículo primeiro antes de adicionar fotos.'); return; }
+    var formData = new FormData();
+    for (var i = 0; i < files.length; i++) formData.append('fotos', files[i]);
+    loading.classList.add('active');
+    fetch('/admin/veiculos/' + veiculoId + '/fotos', { method: 'POST', body: formData, credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    .then(function(r) {
+      if (r.status === 302 || r.redirected || (r.url && r.url.indexOf('/login') !== -1)) { alert('Sessao expirada. Faca login novamente.'); window.location.href = '/login'; return; }
+      var ct = r.headers.get('content-type') || '';
+      if (ct.indexOf('application/json') === -1) throw new Error('Resposta invalida do servidor (status: ' + r.status + '). Faca login novamente.');
+      return r.json();
+    })
+    .then(function(data) {
+      loading.classList.remove('active');
+      if (!data) return;
+      if (data.redirect) { alert(data.error || 'Sessao expirada. Faca login novamente.'); window.location.href = data.redirect; return; }
+      if (data.success) data.fotos.forEach(function(foto) { addFotoToGrid(foto.id, foto.url, foto.original_name); });
+      else alert('Erro: ' + (data.error || 'Erro ao enviar fotos'));
+    }).catch(function(err) { loading.classList.remove('active'); console.error('Upload error:', err); alert('Erro ao enviar fotos: ' + (err.message || 'Verifique sua conexao e tente novamente.')); });
+  }
+  function addFotoToGrid(id, url, name) {
+    var div = document.createElement('div');
+    div.className = 'foto-item';
+    div.id = 'foto-' + id;
+    div.innerHTML = '<img src="' + url + '" alt="' + (name || 'Foto') + '">' +
+      '<div class="foto-actions">' +
+        '<button type="button" class="foto-btn-star" onclick="setFotoPrincipal(' + id + ')" title="Definir como principal"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>' +
+        '<button type="button" class="foto-btn-remove" onclick="removeFoto(' + id + ')" title="Remover"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
+      '</div>' +
+      '<div class="foto-principal-badge">Principal</div>';
+    fotosGrid.appendChild(div);
+  }
+  window.setFotoPrincipal = function(fotoId) {
+    if (!veiculoId) return;
+    fetch('/admin/veiculos/' + veiculoId + '/fotos/principal', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ foto_id: fotoId }) })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.success) {
+        document.querySelectorAll('.foto-principal-badge').forEach(function(el) { el.classList.remove('active'); });
+        document.querySelectorAll('.foto-item').forEach(function(el) { el.classList.remove('is-principal'); });
+        var item = document.getElementById('foto-' + fotoId);
+        if (item) { item.classList.add('is-principal'); item.querySelector('.foto-principal-badge').classList.add('active'); }
+      }
+    });
+  };
+  window.removeFoto = function(fotoId) {
+    if (!veiculoId) return;
+    if (!confirm('Remover esta foto?')) return;
+    fetch('/admin/veiculos/' + veiculoId + '/fotos/' + fotoId + '/excluir', { method: 'POST', credentials: 'include' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) { if (data.success) { var item = document.getElementById('foto-' + fotoId); if (item) item.remove(); } });
+  };
+  if (veiculoId) {
+    fetch('/admin/veiculos/' + veiculoId + '/fotos', { credentials: 'include' })
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        if (data.success && data.fotos) {
+          data.fotos.forEach(function(foto) {
+            addFotoToGrid(foto.id, foto.url, foto.original_name);
+            if (foto.is_principal) { var item = document.getElementById('foto-' + foto.id); if (item) { item.classList.add('is-principal'); item.querySelector('.foto-principal-badge').classList.add('active'); } }
+          });
+        }
+      });
+  }
+})();
+</script>
+
+<%- include('../partials/admin-layout-close')%>

@@ -1,0 +1,242 @@
+<%- include('../partials/admin-layout', { title: 'Relatórios e ROI', extra_css: '/css/admin-relatorios.css?v=1' }) %>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<div class="rel">
+
+  <!-- Header + Export -->
+  <div class="rel-table-card rel-section">
+    <div class="rel-table-header">
+      <h3>Relatórios e ROI</h3>
+      <div class="rel-export-btns">
+        <a href="/admin/relatorios/exportar?tipo=completo&data_inicio=<%= filtros.data_inicio %>&data_fim=<%= filtros.data_fim %>" class="btn btn-outline btn-sm">CSV Completo</a>
+        <a href="/admin/relatorios/exportar?tipo=receita&data_inicio=<%= filtros.data_inicio %>&data_fim=<%= filtros.data_fim %>" class="btn btn-outline btn-sm">Receita</a>
+        <a href="/admin/relatorios/exportar?tipo=inadimplencia&data_inicio=<%= filtros.data_inicio %>&data_fim=<%= filtros.data_fim %>" class="btn btn-outline btn-sm">Inadimplência</a>
+        <a href="/admin/relatorios/exportar?tipo=manutencao&data_inicio=<%= filtros.data_inicio %>&data_fim=<%= filtros.data_fim %>" class="btn btn-outline btn-sm">Manutenção</a>
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="rel-filters rel-filters--bordered">
+      <div class="rel-filter-group">
+        <label>Data Início</label>
+        <input type="date" name="data_inicio" value="<%= filtros.data_inicio %>" form="formFiltros">
+      </div>
+      <div class="rel-filter-group">
+        <label>Data Fim</label>
+        <input type="date" name="data_fim" value="<%= filtros.data_fim %>" form="formFiltros">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm" form="formFiltros">Gerar Relatório</button>
+    </div>
+    <form id="formFiltros" method="GET" action="/admin/relatorios"></form>
+  </div>
+
+  <!-- KPIs -->
+  <div class="rel-kpi-grid">
+    <div class="rel-kpi">
+      <div class="rel-kpi-icon rel-kpi-icon--success">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+      </div>
+      <div class="rel-kpi-value">R$ <%= dados.resumo.totalRecebido.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></div>
+      <div class="rel-kpi-label">Receita no Período</div>
+    </div>
+    <div class="rel-kpi">
+      <div class="rel-kpi-icon rel-kpi-icon--primary">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"/></svg>
+      </div>
+      <div class="rel-kpi-value <%= dados.resumo.roiGeral >= 0 ? 'rel-kpi-value--positive' : 'rel-kpi-value--negative' %>"><%= dados.resumo.roiGeral >= 0 ? '+' : '' %><%= dados.resumo.roiGeral %>%</div>
+      <div class="rel-kpi-label">ROI Geral</div>
+      <div class="rel-kpi-sub">Receita vs Despesas</div>
+    </div>
+    <div class="rel-kpi">
+      <div class="rel-kpi-icon rel-kpi-icon--info">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" /></svg>
+      </div>
+      <div class="rel-kpi-value <%= dados.resumo.margemLucro >= 0 ? 'rel-kpi-value--positive' : 'rel-kpi-value--negative' %>"><%= dados.resumo.margemLucro >= 0 ? '+' : '' %><%= dados.resumo.margemLucro %>%</div>
+      <div class="rel-kpi-label">Margem de Lucro</div>
+    </div>
+    <div class="rel-kpi">
+      <div class="rel-kpi-icon rel-kpi-icon--info">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" /></svg>
+      </div>
+      <div class="rel-kpi-value"><%= dados.resumo.ocupacaoPct %>%</div>
+      <div class="rel-kpi-label">Ocupação da Frota</div>
+      <div class="rel-kpi-sub"><%= dados.resumo.totalVeiculos %> veículos</div>
+    </div>
+    <div class="rel-kpi">
+      <div class="rel-kpi-icon rel-kpi-icon--primary">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" /></svg>
+      </div>
+      <div class="rel-kpi-value"><%= dados.resumo.totalClientesAtivos %></div>
+      <div class="rel-kpi-label">Clientes Ativos</div>
+    </div>
+    <div class="rel-kpi">
+      <div class="rel-kpi-icon rel-kpi-icon--success">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+      </div>
+      <div class="rel-kpi-value"><%= dados.resumo.totalLocacoesAtivas %></div>
+      <div class="rel-kpi-label">Locações Ativas</div>
+    </div>
+    <div class="rel-kpi">
+      <div class="rel-kpi-icon rel-kpi-icon--danger">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg>
+      </div>
+      <div class="rel-kpi-value">R$ <%= dados.resumo.totalPendente.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></div>
+      <div class="rel-kpi-label">Total Pendente</div>
+    </div>
+    <div class="rel-kpi">
+      <div class="rel-kpi-icon rel-kpi-icon--warning">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" /></svg>
+      </div>
+      <div class="rel-kpi-value">R$ <%= dados.resumo.totalManutencao.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></div>
+      <div class="rel-kpi-label">Custo Manutenção</div>
+    </div>
+  </div>
+
+  <!-- Gráficos -->
+  <div class="rel-charts">
+    <div class="rel-chart-card">
+      <div class="rel-chart-title">Receita por Mês</div>
+      <div class="rel-chart-container"><canvas id="chartReceita"></canvas></div>
+    </div>
+    <div class="rel-chart-card">
+      <div class="rel-chart-title">Receita vs Despesas</div>
+      <div class="rel-chart-container"><canvas id="chartReceitaDespesas"></canvas></div>
+    </div>
+    <div class="rel-chart-card">
+      <div class="rel-chart-title">Ocupação da Frota</div>
+      <div class="rel-chart-container rel-chart-container--sm"><canvas id="chartOcupacao"></canvas></div>
+    </div>
+    <div class="rel-chart-card">
+      <div class="rel-chart-title">Multas por Tipo</div>
+      <div class="rel-chart-container rel-chart-container--sm"><canvas id="chartMultas"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROI por Veículo -->
+  <div class="rel-table-card rel-section">
+    <div class="rel-table-header"><h3>ROI por Veículo</h3></div>
+    <div class="rel-table-wrap">
+      <table class="rel-table">
+        <thead>
+          <tr>
+            <th>Veículo</th><th>Placa</th>
+            <th class="rel-txt-right">Receita</th>
+            <th class="rel-txt-right">Manutenção</th>
+            <th class="rel-txt-right">Multas</th>
+            <th class="rel-txt-right">Lucro Líquido</th>
+            <th class="rel-txt-right">Locações</th>
+            <th class="rel-txt-center">ROI</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% if (dados.roiVeiculos.length === 0) { %>
+            <tr><td colspan="8" class="rel-table-empty">Nenhum dado disponível.</td></tr>
+          <% } %>
+          <% dados.roiVeiculos.forEach(v => {
+            const receita = parseFloat(v.receita_total) || 0;
+            const custos = (parseFloat(v.custo_manutencao) || 0) + (parseFloat(v.valor_multas) || 0);
+            const lucro = parseFloat(v.lucro_liquido) || 0;
+            const roi = custos > 0 ? Math.round((receita - custos) / custos * 100) : (receita > 0 ? 100 : 0);
+            const roiClass = roi >= 50 ? 'rel-roi-badge--positive' : roi >= 20 ? 'rel-roi-badge--positive' : 'rel-roi-badge--negative';
+          %>
+          <tr>
+            <td><strong><%= v.modelo %></strong></td>
+            <td><%= v.placa %></td>
+            <td class="rel-txt-right rel-color-success">R$ <%= receita.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></td>
+            <td class="rel-txt-right rel-color-warning">R$ <%= parseFloat(v.custo_manutencao || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></td>
+            <td class="rel-txt-right rel-color-danger">R$ <%= parseFloat(v.valor_multas || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></td>
+            <td style="text-align:right;font-weight:700;color:<%= lucro >= 0 ? 'var(--color-success)' : 'var(--color-danger)' %>;">R$ <%= lucro.toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></td>
+            <td class="rel-txt-right"><%= v.total_locacoes || 0 %></td>
+            <td class="rel-txt-center"><span class="rel-roi-badge <%= roiClass %>"><%= roi >= 0 ? '+' : '' %><%= roi %>%</span></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Inadimplência -->
+  <div class="rel-table-card rel-section">
+    <div class="rel-table-header"><h3>Inadimplência</h3></div>
+    <div class="rel-padding">
+      <% if (dados.inadimplencia.length === 0) { %>
+        <p class="rel-table-empty rel-color-success">Nenhum inadimplente!</p>
+      <% } %>
+      <% dados.inadimplencia.forEach(i => { %>
+        <div class="dash-fin-row">
+          <div>
+            <strong><%= i.nome %></strong>
+            <br><small class="rel-muted-line"><%= i.qtd_atrasados %> pagamento(s) atrasado(s) • Último venc: <%= i.ultimo_vencimento ? new Date(i.ultimo_vencimento+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></small>
+          </div>
+          <strong class="rel-color-danger">R$ <%= parseFloat(i.total_devido).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></strong>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <!-- Manutenção -->
+  <div class="rel-table-card rel-section">
+    <div class="rel-table-header"><h3>Custos de Manutenção por Veículo</h3></div>
+    <div class="rel-padding">
+      <% if (dados.manutencao.length === 0) { %>
+        <p class="rel-table-empty">Nenhuma manutenção no período.</p>
+      <% } %>
+      <% dados.manutencao.forEach(m => { %>
+        <div class="dash-fin-row">
+          <div>
+            <strong><%= m.modelo %></strong> (<%= m.placa %>)
+            <br><small class="rel-muted-line"><%= m.qtd_manutencoes %> manutenção(ões) • Última: <%= m.ultima ? new Date(m.ultima+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></small>
+          </div>
+          <strong class="rel-color-danger">R$ <%= parseFloat(m.total_custo || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2}) %></strong>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const receitaLabels = <%- JSON.stringify(dados.receita.map(r => { const d = new Date(r.mes); return d.toLocaleDateString('pt-BR', {month:'short', year:'2-digit'}); })) %>;
+const receitaData = <%- JSON.stringify(dados.receita.map(r => parseFloat(r.total))) %>;
+const rdLabels = <%- JSON.stringify(dados.receitaPorMes.map(r => { const parts = r.mes.split('-'); return parts[1] + '/' + parts[0]; })) %>;
+const rdReceita = <%- JSON.stringify(dados.receitaPorMes.map(r => parseFloat(r.total))) %>;
+const rdDespesas = <%- JSON.stringify(dados.despesasPorMes.map(d => parseFloat(d.total))) %>;
+const ocupLabels = <%- JSON.stringify(dados.ocupacao.map(o => o.estado === 'disponivel' ? 'Disponível' : o.estado === 'locado' ? 'Locado' : o.estado === 'manutencao' ? 'Manutenção' : o.estado === 'reservado' ? 'Reservado' : o.estado === 'bloqueado' ? 'Bloqueado' : o.estado === 'sinistrado' ? 'Sinistrado' : o.estado)) %>;
+const ocupData = <%- JSON.stringify(dados.ocupacao.map(o => parseInt(o.total))) %>;
+const ocupColors = <%- JSON.stringify(dados.ocupacao.map(o => o.estado === 'disponivel' ? '#16a34a' : o.estado === 'locado' ? '#3b82f6' : o.estado === 'manutencao' ? '#d97706' : o.estado === 'reservado' ? '#8b5cf6' : o.estado === 'bloqueado' ? '#dc2626' : o.estado === 'sinistrado' ? '#6b7280' : '#9ca3af')) %>;
+const multasLabels = <%- JSON.stringify(dados.multas.map(m => m.tipo === 'transito' ? 'Trânsito' : m.tipo === 'atraso' ? 'Atraso' : m.tipo === 'avaria' ? 'Avaria' : m.tipo)) %>;
+const multasData = <%- JSON.stringify(dados.multas.map(m => parseFloat(m.total))) %>;
+
+new Chart(document.getElementById('chartReceita'), {
+  type: 'bar',
+  data: { labels: receitaLabels, datasets: [{ label: 'Receita (R$)', data: receitaData, backgroundColor: 'rgba(22, 163, 74, 0.7)', borderColor: '#16a34a', borderWidth: 1, borderRadius: 6 }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => 'R$ ' + v.toLocaleString('pt-BR') } } } }
+});
+
+new Chart(document.getElementById('chartReceitaDespesas'), {
+  type: 'line',
+  data: {
+    labels: rdLabels,
+    datasets: [
+      { label: 'Receita', data: rdReceita, borderColor: '#16a34a', backgroundColor: 'rgba(22, 163, 74, 0.1)', fill: true, tension: 0.3 },
+      { label: 'Despesas', data: rdDespesas, borderColor: '#dc2626', backgroundColor: 'rgba(220, 38, 38, 0.1)', fill: true, tension: 0.3 }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, ticks: { callback: v => 'R$ ' + v.toLocaleString('pt-BR') } } } }
+});
+
+new Chart(document.getElementById('chartOcupacao'), {
+  type: 'doughnut',
+  data: { labels: ocupLabels, datasets: [{ data: ocupData, backgroundColor: ocupColors, borderWidth: 2, borderColor: '#fff' }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } }
+});
+
+new Chart(document.getElementById('chartMultas'), {
+  type: 'pie',
+  data: { labels: multasLabels, datasets: [{ data: multasData, backgroundColor: ['#dc2626', '#d97706', '#7c3aed', '#6b7280'], borderWidth: 2, borderColor: '#fff' }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' }, tooltip: { callbacks: { label: ctx => ctx.label + ': R$ ' + ctx.parsed.toLocaleString('pt-BR', {minimumFractionDigits: 2}) } } } }
+});
+</script>
+
+<%- include('../partials/admin-layout-close') %>

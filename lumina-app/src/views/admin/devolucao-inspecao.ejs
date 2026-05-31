@@ -1,0 +1,215 @@
+<%- include('../partials/admin-layout', {
+  title: 'Inspeção de Devolução #' + dev.id,
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<% if (query && query.salvo) { %>
+<div class="alert alert-success">
+  <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+  Inspeção salva com sucesso!
+</div>
+<% } %>
+
+<!-- Header info -->
+<div class="page-header">
+  <div>
+    <h2 class="mb-0">Inspeção de Devolução #<%= dev.id %></h2>
+    <span class="badge badge-warning mt-1 d-inline-block"><%= dev.status %></span>
+  </div>
+  <a href="/admin/contratos" class="btn btn-outline btn-sm">← Voltar aos Contratos</a>
+</div>
+
+<!-- Informações da Devolução -->
+<div class="table-container mb-6">
+  <div class="table-header"><h2>Informações da Devolução</h2></div>
+  <div class="card-body">
+    <div class="info-grid-4">
+      <div class="info-pair">
+        <div class="info-label">Cliente</div>
+        <div class="info-val"><%= dev.cliente_nome %></div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">Veículo</div>
+        <div class="info-val"><%= dev.veiculo_modelo %> (<%= dev.veiculo_placa %>)</div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">KM Inicial</div>
+        <div class="info-val"><%= dev.km_inicial ? dev.km_inicial.toLocaleString('pt-BR') : '—' %> km</div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">KM Final</div>
+        <div class="info-val"><%= dev.km_final ? dev.km_final.toLocaleString('pt-BR') : '—' %> km</div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">KM Rodados</div>
+        <div class="info-val"><%= dev.km_final && dev.km_inicial ? (dev.km_final - dev.km_inicial).toLocaleString('pt-BR') : '—' %> km</div>
+      </div>
+      <div class="info-pair">
+        <div class="info-label">Data Devolução</div>
+        <div class="info-val"><%= dev.data_devolucao ? new Date(dev.data_devolucao).toLocaleDateString('pt-BR') : '—' %></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Checklist de Inspeção -->
+<form method="POST" action="/admin/contratos/<%= dev.locacao_id %>/devolucao/<%= dev.id %>/inspecao">
+  <div class="table-container mb-6">
+    <div class="table-header"><h2>Checklist de Inspeção</h2></div>
+    <% if (itens && itens.length > 0) { %>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="col-w-35">Item</th>
+              <th class="col-w-25">Estado</th>
+              <th>Observações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% itens.forEach(function(item) { %>
+            <tr>
+              <td><strong><%= item.item %></strong></td>
+              <td>
+                <select class="form-select" name="itens[<%= item.id %>][estado]" required>
+                  <option value="ok" <%= item.estado === 'ok' ? 'selected' : '' %>>OK</option>
+                  <option value="atencao" <%= item.estado === 'atencao' ? 'selected' : '' %>>Atenção</option>
+                  <option value="avariado" <%= item.estado === 'avariado' ? 'selected' : '' %>>Avariado</option>
+                  <option value="pendente" <%= item.estado === 'pendente' ? 'selected' : '' %>>Pendente</option>
+                </select>
+              </td>
+              <td>
+                <input type="text" class="form-control" name="itens[<%= item.id %>][observacoes]" value="<%= item.observacoes || '' %>" placeholder="Opcional...">
+              </td>
+            </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <!-- Fallback: itens padrão -->
+      <div class="card-body">
+        <div class="alert alert-info mb-4">
+          Nenhum item de inspeção cadastrado. Selecione o estado de cada item abaixo:
+        </div>
+        <% const itensPadrao = ['Pneus','Motor','Carroceria','Interior','Vidros','Faróis','Documentos','Acessórios','Combustível']; %>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr><th class="col-w-35">Item</th><th class="col-w-25">Estado</th><th>Observações</th></tr>
+            </thead>
+            <tbody>
+              <% itensPadrao.forEach(function(item, idx) { %>
+              <tr>
+                <td><strong><%= item %></strong></td>
+                <td>
+                  <select class="form-select name="itens_fallback[<%= idx %>][estado]" required>
+                    <option value="ok">OK</option>
+                    <option value="atencao">Atenção</option>
+                    <option value="avariado">Avariado</option>
+                    <option value="pendente" selected>Pendente</option>
+                  </select>
+                </td>
+                <td>
+                  <input type="text" class="form-control name="itens_fallback[<%= idx %>][observacoes]" placeholder="Opcional...">
+                </td>
+              </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <% } %>
+    <div class="card-footer">
+      <button type="submit" class="btn btn-primary">Salvar Inspeção</button>
+    </div>
+  </div>
+</form>
+
+<!-- Fotos -->
+<% if (fotos && fotos.length > 0) { %>
+<div class="table-container mb-6">
+  <div class="table-header"><h2>Fotos da Devolução</h2></div>
+  <div class="card-body">
+    <div class="grid-auto-120">
+      <% fotos.forEach(function(foto) { %>
+        <div class="card card-center card-sm text-muted">
+          <div class="text-2xl mb-1">📷</div>
+          <%= foto.tipo %> — <%= foto.descricao || 'Sem descrição' %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+<% } %>
+
+<!-- Resumo Financeiro -->
+<div class="table-container mb-6">
+  <div class="table-header"><h2>Resumo Financeiro</h2></div>
+  <div class="card-body">
+    <div class="financeiro-resumo">
+      <div class="financeiro-linha">
+        <span class="text-muted">Caução Original</span>
+        <span class="fw-600">R$ <%= parseFloat(dev.caucao_valor||0).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></span>
+      </div>
+      <div class="financeiro-linha">
+        <span class="text-muted">KM Excedido</span>
+        <span class="fw-600"><%= dev.km_excedido || 0 %> km (<%= dev.valor_km_excedido ? 'R$ '+parseFloat(dev.valor_km_excedido).toLocaleString('pt-BR',{minimumFractionDigits:2}) : '—' %>)</span>
+      </div>
+      <% if (pendente > 0) { %>
+      <div class="financeiro-linha">
+        <span class="text-danger">Pendências de Pagamento</span>
+        <span class="fw-700 text-danger">R$ <%= parseFloat(pendente).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></span>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<!-- Finalizar Devolução -->
+<form method="POST" action="/admin/contratos/<%= dev.locacao_id %>/devolucao/<%= dev.id %>/finalizar" onsubmit="return confirm('Confirmar finalização da devolução? O veículo será liberado como disponível.')">
+  <div class="table-container mb-0">
+    <div class="table-header"><h2>Finalizar Devolução</h2></div>
+    <div class="card-body">
+      <p class="text-muted text-sm mb-5">Após a inspeção, finalize para calcular a devolução da caução e liberar o veículo.</p>
+      <div class="form-grid mb-5">
+        <div class="form-group">
+          <label>Desconto da Caução (R$)</label>
+          <input type="number" id="caucao_descontada" name="caucao_descontada" min="0" step="0.01" value="0.00" class="form-control">
+          <small class="text-muted">Valor a descontar (avarias, KM excedido, pendências)</small>
+        </div>
+        <div class="form-group">
+          <label>Devolução Estimada</label>
+          <div class="estimativa-box">
+            R$ <span id="estimativa"><%= parseFloat(dev.caucao_valor||0).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></span>
+          </div>
+        </div>
+        <div class="form-group form-group-full">
+          <label>Motivo do Desconto</label>
+          <textarea id="motivo_desconto" name="motivo_desconto" rows="3" class="form-control textarea-mono" placeholder="Descreva o motivo do desconto na caução..."></textarea>
+        </div>
+      </div>
+      <div class="btn-group">
+        <button type="submit" class="btn btn-primary">Finalizar Devolução e Liberar Veículo</button>
+        <a href="/admin/contratos" class="btn btn-outline">Cancelar</a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+(function() {
+  var original = <%= parseFloat(dev.caucao_valor||0) %>;
+  var input = document.getElementById('caucao_descontada');
+  var display = document.getElementById('estimativa');
+  if (input && display) {
+    input.addEventListener('input', function() {
+      var d = parseFloat(this.value) || 0;
+      var result = Math.max(0, original - d);
+      display.textContent = result.toLocaleString('pt-BR', {minimumFractionDigits:2});
+    });
+  }
+})();
+</script>
+
+<%- include('../partials/admin-layout-close') %>

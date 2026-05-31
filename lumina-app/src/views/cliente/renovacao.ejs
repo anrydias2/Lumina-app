@@ -1,0 +1,78 @@
+<%- include('../partials/head', { title: 'Renovação', extra_css: '/css/cliente-pages.css?v=1' }) %>
+<body>
+<%- include('../partials/cliente-sidebar') %>
+<div class="app-layout">
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburgerBtn">☰</button>
+        <h1>Renovação</h1>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <% if (solicitado) { %>
+        <div class="alert alert-success">Solicitação de renovação enviada! Em breve entraremos em contato.</div>
+      <% } %>
+
+      <% if (contrato) { %>
+        <div class="card mb-5">
+          <div class="card-header"><h4>Contrato Atual</h4></div>
+          <div class="card-body">
+            <div class="info-row"><span class="info-row-label">Veículo</span><span class="info-row-value"><%= contrato.veiculo_modelo %> (<%= contrato.veiculo_placa %>)</span></div>
+            <div class="info-row"><span class="info-row-label">Período</span><span class="info-row-value"><%= new Date(contrato.data_inicio+'T12:00:00').toLocaleDateString('pt-BR') %> a <%= new Date(contrato.data_fim_prevista+'T12:00:00').toLocaleDateString('pt-BR') %></span></div>
+            <div class="info-row"><span class="info-row-label">Valor Semanal</span><span class="info-row-value">R$ <%= parseFloat(contrato.valor_semanal).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></span></div>
+          </div>
+        </div>
+      <% } %>
+
+      <div class="card mb-5">
+        <div class="card-header"><h4>Solicitar Renovação</h4></div>
+        <div class="card-body">
+          <form method="POST" action="/cliente/renovacao/solicitar">
+            <div class="form-group">
+              <label>Nova Data de Término Desejada <span class="required">*</span></label>
+              <input type="date" name="nova_data_fim" required>
+            </div>
+            <div class="form-group">
+              <label>Observações</label>
+              <textarea name="observacoes" rows="3" placeholder="Alguma observação sobre a renovação?"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Enviar Solicitação</button>
+          </form>
+        </div>
+      </div>
+
+      <% if (renovacoes.length > 0) { %>
+      <div class="card">
+        <div class="card-header"><h4>Histórico de Solicitações</h4></div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead><tr><th>Data</th><th>Nova Data Fim</th><th>Status</th><th>Resposta</th></tr></thead>
+              <tbody>
+                <% renovacoes.forEach(r => { %>
+                  <tr>
+                    <td><%= new Date(r.created_at).toLocaleDateString('pt-BR') %></td>
+                    <td><%= r.nova_data_fim ? new Date(r.nova_data_fim+'T12:00:00').toLocaleDateString('pt-BR') : '—' %></td>
+                    <td>
+                      <% if (r.status === 'pendente') { %><span class="badge badge-warning">Pendente</span>
+                      <% } else if (r.status === 'aprovado') { %><span class="badge badge-success">Aprovado</span>
+                      <% } else { %><span class="badge badge-danger"><%= r.status %></span><% } %>
+                    </td>
+                    <td><%= r.admin_resposta || '—' %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <% } %>
+
+    </div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+</body>
+</html>

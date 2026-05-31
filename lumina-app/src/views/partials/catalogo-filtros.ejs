@@ -1,0 +1,144 @@
+<%
+  const f = typeof filtros !== 'undefined' ? filtros : {};
+  const isMobile = typeof mobile !== 'undefined' && mobile;
+
+  const coresDisponiveis = [
+    { nome: 'Branco', cor: '#FFFFFF' },
+    { nome: 'Prata', cor: '#C0C0C0' },
+    { nome: 'Preto', cor: '#1a1a1a' },
+    { nome: 'Cinza', cor: '#6B7280' },
+    { nome: 'Azul', cor: '#3B82F6' },
+    { nome: 'Vermelho', cor: '#DC2626' },
+    { nome: 'Verde', cor: '#16A34A' },
+    { nome: 'Marrom', cor: '#92400E' },
+    { nome: 'Bege', cor: '#D4B896' }
+  ];
+%>
+
+<div class="cat-filter-box">
+  <div class="cat-filter-title">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+    Filtros
+  </div>
+
+  <form method="GET" action="/catalogo" id="formFiltros">
+
+    <!-- Busca -->
+    <div class="form-group">
+      <label>Busca</label>
+      <input type="text" name="busca" value="<%= f.busca || '' %>" placeholder="Marca, modelo, cor...">
+    </div>
+
+    <!-- Categoria -->
+    <div class="form-group">
+      <label>Categoria</label>
+      <select name="categoria">
+        <option value="">Todas</option>
+        <option value="hatch" <%= f.categoria === 'hatch' ? 'selected' : '' %>>Hatch</option>
+        <option value="sedan" <%= f.categoria === 'sedan' ? 'selected' : '' %>>Sedan</option>
+        <option value="suv" <%= f.categoria === 'suv' ? 'selected' : '' %>>SUV</option>
+      </select>
+    </div>
+
+    <!-- Modelo -->
+    <div class="form-group">
+      <label>Modelo BYD</label>
+      <select name="modelo">
+        <option value="">Todos os modelos</option>
+        <option value="dolphin-mini" <%= f.modelo === 'dolphin-mini' ? 'selected' : '' %>>Dolphin Mini</option>
+        <option value="dolphin-gs" <%= f.modelo === 'dolphin-gs' ? 'selected' : '' %>>Dolphin GS</option>
+        <option value="dolphin-plus" <%= f.modelo === 'dolphin-plus' ? 'selected' : '' %>>Dolphin Plus</option>
+        <option value="yuan-plus" <%= f.modelo === 'yuan-plus' ? 'selected' : '' %>>Yuan Plus</option>
+        <option value="king-gl" <%= f.modelo === 'king-gl' ? 'selected' : '' %>>King GL</option>
+      </select>
+    </div>
+
+    <!-- Faixa de Preço -->
+    <div class="form-group">
+      <label>Preço Semanal</label>
+      <div class="cat-price-range">
+        <input type="number" name="preco_min" value="<%= f.preco_min || '' %>" placeholder="Min" min="0" step="50">
+        <span class="cat-price-sep">—</span>
+        <input type="number" name="preco_max" value="<%= f.preco_max || '' %>" placeholder="Max" min="0" step="50">
+      </div>
+      <div class="cat-price-presets">
+        <button type="button" class="btn btn-outline btn-sm" onclick="setPreco(0,500)">Até R$500</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="setPreco(500,1000)">R$500-1000</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="setPreco(1000,999999)">+R$1000</button>
+      </div>
+    </div>
+
+    <!-- Cor -->
+    <div class="form-group">
+      <label>Cor</label>
+      <div class="cat-color-filters">
+        <% coresDisponiveis.forEach(c => { %>
+          <label class="cat-color-chip <%= f.cor === c.nome ? 'active' : '' %>">
+            <input type="radio" name="cor" value="<%= c.nome %>" <%= f.cor === c.nome ? 'checked' : '' %>>
+            <span class="cat-color-dot" style="background:<%= c.cor %>;"></span>
+            <span><%= c.nome %></span>
+          </label>
+        <% }) %>
+      </div>
+    </div>
+
+    <!-- Ano -->
+    <div class="form-group">
+      <label>Ano</label>
+      <select name="ano">
+        <option value="">Todos</option>
+        <option value="2025" <%= f.ano === '2025' ? 'selected' : '' %>>2025</option>
+        <option value="2024" <%= f.ano === '2024' ? 'selected' : '' %>>2024</option>
+        <option value="2023" <%= f.ano === '2023' ? 'selected' : '' %>>2023</option>
+        <option value="2022" <%= f.ano === '2022' ? 'selected' : '' %>>2022</option>
+      </select>
+    </div>
+
+    <!-- Status -->
+    <div class="form-group">
+      <label>Disponibilidade</label>
+      <select name="estado">
+        <option value="">Todos</option>
+        <option value="disponivel" <%= f.estado === 'disponivel' ? 'selected' : '' %>>Disponível</option>
+        <option value="locado" <%= f.estado === 'locado' ? 'selected' : '' %>>Locado</option>
+        <option value="manutencao" <%= f.estado === 'manutencao' ? 'selected' : '' %>>Manutenção</option>
+        <option value="reservado" <%= f.estado === 'reservado' ? 'selected' : '' %>>Reservado</option>
+      </select>
+    </div>
+
+    <!-- Ordenação (só mobile) -->
+    <% if (isMobile) { %>
+    <div class="form-group">
+      <label>Ordenar por</label>
+      <select name="ordenar" onchange="this.form.submit()">
+        <option value="relevancia" <%= f.ordenar === 'relevancia' ? 'selected' : '' %>>Relevância</option>
+        <option value="preco_asc" <%= f.ordenar === 'preco_asc' ? 'selected' : '' %>>Menor Preço</option>
+        <option value="preco_desc" <%= f.ordenar === 'preco_desc' ? 'selected' : '' %>>Maior Preço</option>
+        <option value="modelo_asc" <%= f.ordenar === 'modelo_asc' ? 'selected' : '' %>>A-Z</option>
+        <option value="modelo_desc" <%= f.ordenar === 'modelo_desc' ? 'selected' : '' %>>Z-A</option>
+        <option value="ano_desc" <%= f.ordenar === 'ano_desc' ? 'selected' : '' %>>Mais Recente</option>
+        <option value="km_asc" <%= f.ordenar === 'km_asc' ? 'selected' : '' %>>Menor KM</option>
+      </select>
+    </div>
+    <% } %>
+
+    <div class="cat-filter-actions">
+      <button type="submit" class="btn btn-primary btn-sm">Filtrar</button>
+      <a href="/catalogo" class="btn btn-outline btn-sm">Limpar</a>
+    </div>
+  </form>
+</div>
+
+<script>
+function setPreco(min, max) {
+  var form = document.getElementById('formFiltros');
+  form.querySelector('[name="preco_min"]').value = min;
+  form.querySelector('[name="preco_max"]').value = max === 999999 ? '' : max;
+  form.submit();
+}
+document.querySelectorAll('.cat-color-chip input[type="radio"]').forEach(function(radio) {
+  radio.addEventListener('change', function() {
+    document.getElementById('formFiltros').submit();
+  });
+});
+</script>

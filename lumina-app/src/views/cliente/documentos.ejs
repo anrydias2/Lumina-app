@@ -1,0 +1,90 @@
+<%- include('../partials/head', { title: 'Documentos', extra_css: '/css/cliente-pages.css?v=1' }) %>
+<body>
+<%- include('../partials/cliente-sidebar') %>
+<div class="app-layout">
+  <div class="main-content">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburgerBtn">☰</button>
+        <h1>Documentos</h1>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <div class="cards-grid">
+
+        <!-- CNH -->
+        <div class="card">
+          <div class="card-header"><h4>CNH</h4></div>
+          <div class="card-body">
+            <% if (docs.cnh) { %>
+              <div class="info-row"><span class="info-row-label">Registro</span><span class="info-row-value"><%= docs.cnh %></span></div>
+            <% } %>
+            <% if (docs.cnh_categoria) { %>
+              <div class="info-row"><span class="info-row-label">Categoria</span><span class="info-row-value"><%= docs.cnh_categoria %></span></div>
+            <% } %>
+            <% if (docs.cnh_validade) { %>
+              <div class="info-row"><span class="info-row-label">Validade</span><span class="info-row-value"><%= new Date(docs.cnh_validade+'T12:00:00').toLocaleDateString('pt-BR') %></span></div>
+            <% } %>
+            <% if (!docs.cnh) { %>
+              <p class="text-muted">Nenhuma CNH cadastrada.</p>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Identidade -->
+        <div class="card">
+          <div class="card-header"><h4>Identidade</h4></div>
+          <div class="card-body">
+            <% if (docs.rg) { %>
+              <div class="info-row"><span class="info-row-label">RG</span><span class="info-row-value"><%= docs.rg %></span></div>
+            <% } %>
+            <% if (docs.orgao_expeditor) { %>
+              <div class="info-row"><span class="info-row-label">Órgão</span><span class="info-row-value"><%= docs.orgao_expeditor %><%= docs.uf_expeditor ? '/' + docs.uf_expeditor : '' %></span></div>
+            <% } %>
+            <% if (!docs.rg) { %>
+              <p class="text-muted">Nenhum RG cadastrado.</p>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Endereço -->
+        <div class="card">
+          <div class="card-header"><h4>Endereço</h4></div>
+          <div class="card-body">
+            <% if (docs.endereco) { %>
+              <div class="info-row"><span class="info-row-label">Logradouro</span><span class="info-row-value"><%= docs.endereco %><%= docs.numero ? ', ' + docs.numero : '' %></span></div>
+              <% if (docs.bairro) { %><div class="info-row"><span class="info-row-label">Bairro</span><span class="info-row-value"><%= docs.bairro %></span></div><% } %>
+              <% if (docs.cidade) { %><div class="info-row"><span class="info-row-label">Cidade</span><span class="info-row-value"><%= docs.cidade %><%= docs.estado ? '/' + docs.estado : '' %></span></div><% } %>
+            <% } else { %>
+              <p class="text-muted">Nenhum endereço cadastrado.</p>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Pessoais -->
+        <div class="card">
+          <div class="card-header"><h4>Dados Pessoais</h4></div>
+          <div class="card-body">
+            <% if (docs.cpf) { %><div class="info-row"><span class="info-row-label">CPF</span><span class="info-row-value"><%= docs.cpf %></span></div><% } %>
+            <% if (docs.data_nascimento) { %><div class="info-row"><span class="info-row-label">Nascimento</span><span class="info-row-value"><%= new Date(docs.data_nascimento+'T12:00:00').toLocaleDateString('pt-BR') %></span></div><% } %>
+            <% if (docs.telefone) { %><div class="info-row"><span class="info-row-label">Telefone</span><span class="info-row-value"><%= docs.telefone %></span></div><% } %>
+            <% if (docs.whatsapp) { %><div class="info-row"><span class="info-row-label">WhatsApp</span><span class="info-row-value"><%= docs.whatsapp %></span></div><% } %>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="card mt-5">
+        <div class="card-body text-center">
+          <p class="text-muted mb-3">Precisa atualizar algum documento?</p>
+          <a href="/cliente/suporte/novo" class="btn btn-primary">Abrir Chamado</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<script src="/js/app.js"></script>
+</body>
+</html>

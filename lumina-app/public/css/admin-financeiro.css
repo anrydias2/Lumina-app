@@ -1,0 +1,145 @@
+/* ============================================================
+   ADMIN-FINANCEIRO.CSS — Design System 2.0
+   Compartilhado: financeiro.ejs, cobrancas.ejs
+   ============================================================ */
+
+/* === STATS GRID === */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.stat-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.stat-icon svg { width: 24px; height: 24px; }
+.stat-icon.green { background: #dcfce7; color: #16a34a; }
+.stat-icon.orange { background: #fef3c7; color: #d97706; }
+.stat-icon.red { background: #fee2e2; color: #dc2626; }
+.stat-icon.blue { background: #dbeafe; color: #2563eb; }
+.stat-info h3 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-heading);
+  margin: 0;
+  line-height: 1.2;
+}
+.stat-info p {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  margin: 2px 0 0;
+}
+
+/* === ALERT TABLE ROWS === */
+.row-danger { background: #fef2f2; }
+.row-danger:hover { background: #fee2e2; }
+
+/* === CONTACT BUTTONS === */
+.btn-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #dcfce7;
+  color: #166534;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+}
+.btn-whatsapp:hover { background: #bbf7d0; }
+.btn-call {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--color-border);
+  color: var(--color-body);
+  background: var(--color-white);
+}
+.btn-call:hover { background: var(--color-surface); }
+.btn-pay {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: none;
+  background: #dcfce7;
+  color: #166534;
+  cursor: pointer;
+}
+.btn-pay:hover { background: #bbf7d0; }
+
+/* === ACTION CELL === */
+.action-cell {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+/* === PIX BOX === */
+.pix-box {
+  padding: 24px;
+  text-align: center;
+}
+.pix-box .pix-label {
+  color: var(--color-muted);
+  margin-bottom: 8px;
+}
+.pix-box .pix-key {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-family: monospace;
+  color: var(--color-primary);
+}
+.pix-box .pix-sub {
+  color: var(--color-muted);
+  margin-top: 8px;
+  font-size: 0.85rem;
+}
+
+/* === FILTER BAR === */
+.filter-inline {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+.filter-inline form {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.filter-inline .form-group { margin-bottom: 0; }
+
+/* === RESPONSIVE === */
+@media (max-width: 768px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .stat-card { padding: 16px; }
+  .stat-icon { width: 40px; height: 40px; }
+  .stat-info h3 { font-size: 1.2rem; }
+  .filter-inline form { flex-direction: column; }
+}

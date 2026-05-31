@@ -1,0 +1,64 @@
+<%- include('../partials/admin-layout', {
+  title: 'Histórico de Bloqueios',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <h2>Histórico de Bloqueios e Desbloqueios</h2>
+  <a href="/admin/veiculos" class="btn btn-outline btn-sm">
+    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+    Voltar
+  </a>
+</div>
+
+<div class="table-container">
+  <% if (logs.length === 0) { %>
+    <div class="empty-state">
+      <div class="empty-text">Nenhum bloqueio registrado</div>
+    </div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Ação</th>
+            <th>Veículo</th>
+            <th>Cliente</th>
+            <th>Motivo</th>
+            <th>Admin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% logs.forEach(l => { %>
+          <tr>
+            <td><%= new Date(l.created_at).toLocaleDateString('pt-BR') %> <%= new Date(l.created_at).toLocaleTimeString('pt-BR') %></td>
+            <td>
+              <% if (l.acao === 'bloquear') { %>
+                <span class="badge badge-danger">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 019.9-1"/></svg>
+                  Bloquear
+                </span>
+              <% } else { %>
+                <span class="badge badge-success">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                  Desbloquear
+                </span>
+              <% } %>
+            </td>
+            <td>
+              <strong><%= l.veiculo_modelo %></strong>
+              <br><small class="text-muted"><%= l.veiculo_placa %></small>
+            </td>
+            <td><%= l.cliente_nome || '—' %></td>
+            <td><%= l.motivo %></td>
+            <td><%= l.admin_nome || '—' %></td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('../partials/admin-layout-close') %>

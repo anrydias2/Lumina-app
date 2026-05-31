@@ -1,0 +1,68 @@
+<%- include('../partials/admin-layout', {
+  title: 'Novo Chamado',
+  extra_css: '/css/admin-pages.css?v=1'
+}) %>
+
+<div class="table-container form-container-sm">
+  <div class="table-header form-header-noborder">
+    <h2 class="form-title">Novo Chamado</h2>
+  </div>
+
+  <% if (typeof error !== 'undefined' && error) { %>
+    <div class="alert-error form-error"><%= error %></div>
+  <% } %>
+
+  <form method="POST" action="/admin/suporte/nova" class="form-body">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Cliente <span class="required">*</span></label>
+        <select name="cliente_id" required>
+          <option value="">Selecione o cliente...</option>
+          <% clientes.forEach(c => { %><option value="<%= c.id %>" <%= chamado && chamado.cliente_id == c.id ? 'selected' : '' %>><%= c.nome %> <%= c.telefone ? '(' + c.telefone + ')' : '' %></option><% }) %>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tipo <span class="required">*</span></label>
+        <select name="tipo" required>
+          <option value="">Selecione...</option>
+          <option value="suporte" <%= chamado && chamado.tipo === 'suporte' ? 'selected' : '' %>>Suporte</option>
+          <option value="manutencao" <%= chamado && chamado.tipo === 'manutencao' ? 'selected' : '' %>>Manutenção</option>
+          <option value="reclamacao" <%= chamado && chamado.tipo === 'reclamacao' ? 'selected' : '' %>>Reclamação</option>
+          <option value="sugestao" <%= chamado && chamado.tipo === 'sugestao' ? 'selected' : '' %>>Sugestão</option>
+          <option value="outro" <%= chamado && chamado.tipo === 'outro' ? 'selected' : '' %>>Outro</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Prioridade <span class="required">*</span></label>
+        <select name="prioridade" required>
+          <option value="media" <%= chamado && chamado.prioridade === 'media' ? 'selected' : '' %>>Média</option>
+          <option value="baixa" <%= chamado && chamado.prioridade === 'baixa' ? 'selected' : '' %>>Baixa</option>
+          <option value="alta" <%= chamado && chamado.prioridade === 'alta' ? 'selected' : '' %>>Alta</option>
+          <option value="urgente" <%= chamado && chamado.prioridade === 'urgente' ? 'selected' : '' %>>Urgente</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Responsável</label>
+        <select name="responsavel_id">
+          <option value="">Não atribuído</option>
+          <% responsaveis.forEach(r => { %><option value="<%= r.id %>" <%= chamado && chamado.responsavel_id == r.id ? 'selected' : '' %>><%= r.nome %></option><% }) %>
+        </select>
+      </div>
+      <div class="form-group full-width">
+        <label>Assunto <span class="required">*</span></label>
+        <input type="text" name="assunto" required placeholder="Resumo do chamado..." value="<%= chamado ? chamado.assunto : '' %>">
+      </div>
+      <div class="form-group full-width">
+        <label>Descrição <span class="required">*</span></label>
+        <textarea name="descricao" rows="5" required placeholder="Descreva o chamado em detalhes..."><%= chamado ? chamado.descricao : '' %></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Criar Chamado</button>
+      <a href="/admin/suporte" class="btn btn-outline">Cancelar</a>
+    </div>
+  </form>
+</div>
+
+
+<%- include('../partials/admin-layout-close') %>

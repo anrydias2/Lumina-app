@@ -1,0 +1,138 @@
+<%- include('../partials/admin-layout', {
+  title: 'Gateway de Pagamento',
+  extra_css: '/css/admin-pages.css?v=2'
+}) %>
+
+<div class="page-header">
+  <h2>Gateway de Pagamento</h2>
+</div>
+
+<% if (error) { %>
+  <div class="alert alert-danger"><%= error %></div>
+<% } %>
+
+<!-- Configuração dos Gateways -->
+<div class="table-container mb-6">
+  <div class="table-header"><h2>Configuração dos Gateways</h2></div>
+  <div class="p-6">
+    <div class="gw-grid">
+      <% gateways.forEach(gw => { %>
+        <% const config = configs.find(c => c.gateway === gw) || {}; %>
+        <div class="gw-card card">
+          <div class="card-header">
+            <h3 class="card-title"><%= gw.charAt(0).toUpperCase() + gw.slice(1) %></h3>
+            <% if (config.ativo) { %><span class="badge badge-success">Ativo</span><% } else { %><span class="badge badge-secondary">Inativo</span><% } %>
+          </div>
+          <form method="POST" action="/admin/gateway/configurar">
+            <input type="hidden" name="gateway" value="<%= gw %>">
+            <div class="form-group">
+              <label>API Key</label>
+              <input type="text" name="api_key" value="<%= config.api_key || '' %>" placeholder="Chave de API">
+            </div>
+            <div class="form-group">
+              <label>API Secret (opcional)</label>
+              <input type="text" name="api_secret" value="<%= config.api_secret || '' %>" placeholder="Secret">
+            </div>
+            <div class="form-group">
+              <label class="checkbox-label">
+                <input type="checkbox" name="sandbox" <%= config.sandbox ? 'checked' : '' %>> Sandbox (teste)
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary btn-sm">Salvar</button>
+              <form method="POST" action="/admin/gateway/<%= gw %>/ativar" style="display:inline">
+                <button type="submit" class="btn btn-outline btn-sm"><%= config.ativo ? 'Desativar' : 'Ativar' %></button>
+              </form>
+            </div>
+          </form>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+</div>
+
+<!-- Cobranças Recentes -->
+<div class="table-container">
+  <div class="table-header"><h2>Cobranças Recentes</h2></div>
+  <% if (cobrancas.length === 0) { %>
+    <div class="empty-state"><div class="empty-text">Nenhuma cobrança criada ainda</div></div>
+  <% } else { %>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Gateway</th>
+            <th>Cliente</th>
+            <th>Tipo</th>
+            <th>Valor</th>
+            <th>Status</th>
+            <th>Data</th>
+            <th class="text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% cobrancas.forEach(cob => { %>
+          <tr>
+            <td><strong>#<%= cob.id %></strong></td>
+            <td><span class="badge badge-info"><%= cob.gateway %></span></td>
+            <td><%= cob.cliente_nome || '—' %></td>
+            <td><span class="badge badge-secondary"><%= cob.tipo %></span></td>
+            <td>R$ <%= parseFloat(cob.valor).toLocaleString('pt-BR',{minimumFractionDigits:2}) %></td>
+            <td>
+              <% if (cob.status === 'pago') { %><span class="badge badge-success">Pago</span>
+              <% } else if (cob.status === 'pendente') { %><span class="badge badge-warning">Pendente</span>
+              <% } else if (cob.status === 'expirado') { %><span class="badge badge-danger">Expirado</span>
+              <% } else { %><span class="badge badge-secondary"><%= cob.status %></span><% } %>
+            </td>
+            <td><%= new Date(cob.created_at).toLocaleDateString('pt-BR') %></td>
+            <td class="text-right">
+              <div class="table-actions">
+                <% if (cob.qrcode_base64) { %>
+                  <button type="button" class="btn btn-sm btn-outline" onclick="showQRCode('<%= cob.qrcode_base64 %>','<%= cob.copa_e_cola %>')" title="Ver QR Code">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="14" width="3" height="3"/><rect x="14" y="18" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/></svg>
+                  </button>
+                <% } %>
+                <form method="POST" action="/admin/gateway/cobranca/<%= cob.id %>/consultar" style="display:inline">
+                  <button type="submit" class="btn btn-sm btn-outline" title="Consultar status">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<!-- Modal QR Code -->
+<div class="modal-overlay" id="qrModal">
+  <div class="modal-box modal-sm">
+    <div class="modal-header">
+      <h3>QR Code PIX</h3>
+      <button type="button" class="modal-close" onclick="closeQRModal()">&times;</button>
+    </div>
+    <div class="modal-body text-center">
+      <img id="qrImage" src="" alt="QR Code" class="img-qr">
+      <div class="mt-4">
+        <label class="text-muted text-sm">Copia e Cola:</label>
+        <textarea id="qrCopiaCola" readonly rows="3" class="form-control textarea-mono"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showQRCode(base64, copiaCola) {
+  document.getElementById('qrImage').src = 'data:image/png;base64,' + base64;
+  document.getElementById('qrCopiaCola').value = copiaCola || '';
+  document.getElementById('qrModal').classList.add('active');
+}
+function closeQRModal() { document.getElementById('qrModal').classList.remove('active'); }
+document.addEventListener('keydown', function(e) { if (e.key === 'Escape') closeQRModal(); });
+</script>
+
+<%- include('../partials/admin-layout-close') %>
